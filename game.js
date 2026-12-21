@@ -1,0 +1,1350 @@
+/* ==========================================================================
+   POHÁDKOVÁ VÝPRAVA VYDRY VILMY – Vyjmenovaná slova po V
+   Hlavní hra (4. třída) + připravené přepínání na lehčí verzi (3. třída)
+   ========================================================================== */
+
+// Zde vlož URL nového Google Apps Scriptu pro hru po V (napojené na tabulku / e-shop)
+const GOOGLE_SHEET_URL =
+  "https://script.google.com/macros/s/AKfycbxfmd7T9G-tGneIvoLwSrgpxwsbmkrZ6-LZwFI_WYQK3ciOdQJSoQgQ-8wNiP1YZ8eU/exec";
+const stationCodes = { 1: "3", 2: "7", 3: "5", 4: "9", 5: "2" };
+const FINAL_CODE = "37592";
+
+const state = {
+  playerName: "Poutník",
+  classCode: "",
+  mode: "standard", // 'standard' | 'easy'
+  completed: { 1: false, 2: false, 3: false, 4: false, 5: false },
+  currentStation: 0,
+  currentHint:
+    "Klikni na některé z 5 míst na mapě údolí. Za každý splněný úkol získáš číslici kódu ke kouzelné truhle!",
+  hasAttemptedCurrent: false,
+  soundOn: false,
+  startTime: null,
+  mistakes: 0,
+  mistakesByStation: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  mistakeDetails: [],
+  hintsUsed: 0,
+  hintsByStation: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+};
+
+function getModeLabel(mode) {
+  return mode === "easy" ? "3. třída (Lehčí) - V" : "4. třída (Plná) - V";
+}
+
+/* === POČÍTADLO === */
+function loadTotalPlays() {
+  if (!GOOGLE_SHEET_URL) return;
+  fetch(`${GOOGLE_SHEET_URL}?action=stats`)
+    .then((r) => r.json())
+    .then((data) => {
+      const el = document.getElementById("hub-total-plays");
+      if (el && data && data.ok) {
+        el.textContent = `🦦 Celkem výprav: ${data.totalPlays}`;
+      }
+    })
+    .catch(() => {});
+}
+
+function trackGamePlay(modeName) {
+  const storageKey = "vydra_v_play_count";
+  const currentCount = Number(localStorage.getItem(storageKey) || "0") + 1;
+  localStorage.setItem(storageKey, String(currentCount));
+
+  if (!GOOGLE_SHEET_URL) return;
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event: "start_game",
+      date: new Date().toISOString(),
+      name: state.playerName,
+      code: state.classCode,
+      modeLabel: getModeLabel(modeName),
+    }),
+  }).catch(() => {});
+}
+
+function getElapsedFormatted() {
+  if (!state.startTime) return "0:00";
+  const totalSec = Math.max(
+    0,
+    Math.floor((Date.now() - state.startTime) / 1000),
+  );
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/* === ZVUKY === */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type = "sine", duration = 0.18) {
+  if (!state.soundOn) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioCtx.currentTime + duration,
+  );
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playSuccess() {
+  playTone(523.25, "triangle", 0.14);
+  setTimeout(() => playTone(659.25, "triangle", 0.14), 120);
+  setTimeout(() => playTone(783.99, "triangle", 0.25), 240);
+}
+function playError() {
+  playTone(190, "sawtooth", 0.25);
+}
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  const btn = document.getElementById("btn-sound");
+  if (btn) btn.textContent = state.soundOn ? "🔊" : "🔇";
+}
+
+function recordMistake(stationId, stationName, detail) {
+  state.mistakes++;
+  if (stationId >= 1 && stationId <= 5) {
+    state.mistakesByStation[stationId] =
+      (state.mistakesByStation[stationId] || 0) + 1;
+  }
+  const entry = `${stationName}: ${detail}`;
+  if (!state.mistakeDetails.includes(entry)) state.mistakeDetails.push(entry);
+}
+
+/* === PŘIHLÁŠENÍ KÓDEM (PŘIPRAVENO NA E-SHOP) === */
+async function verifyCodeAndOpenHub() {
+  const nameInput = document.getElementById("player-name").value.trim();
+  const codeInput = document
+    .getElementById("class-code")
+    .value.trim()
+    .toUpperCase();
+  const errEl = document.getElementById("login-error");
+
+  if (!codeInput) {
+    if (errEl) {
+      errEl.textContent =
+        "Zadej prosím přístupový kód od paní učitelky nebo z e-mailu.";
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+
+  if (errEl) {
+    errEl.textContent = "Ověřuji kouzelný kód...";
+    errEl.classList.remove("hidden");
+  }
+
+  try {
+    const res = await fetch(
+      `${GOOGLE_SHEET_URL}?action=check&code=${encodeURIComponent(codeInput)}`,
+    );
+    const data = await res.json();
+
+    if (!data.valid) {
+      if (errEl) {
+        errEl.textContent =
+          data.message || "Neplatný přístupový kód. Zkontroluj překlepy.";
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+
+    if (errEl) errEl.classList.add("hidden");
+    state.playerName = nameInput || data.name || "Poutník";
+    state.classCode = codeInput;
+
+    sessionStorage.setItem(
+      "vydra_v_auth",
+      JSON.stringify({
+        playerName: state.playerName,
+        classCode: state.classCode,
+      }),
+    );
+
+    openHubScreen();
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent =
+        "Nepodařilo se spojit se serverem pro ověření kódu. Zkus to prosím znovu.";
+      errEl.classList.remove("hidden");
+    }
+  }
+}
+
+function openHubScreen() {
+  document.getElementById("screen-login").classList.add("hidden");
+  document.getElementById("screen-map").classList.add("hidden");
+  document.getElementById("screen-station").classList.add("hidden");
+  document.getElementById("screen-victory").classList.add("hidden");
+  document.getElementById("top-bar").classList.add("hidden");
+  document.getElementById("guide-widget")?.classList.add("hidden");
+  document.getElementById("hub-floating-btn")?.classList.add("hidden");
+
+  const hubBadge = document.getElementById("hub-user-badge");
+  if (hubBadge)
+    hubBadge.textContent = `🦦 ${state.playerName} • Kód: ${state.classCode}`;
+
+  document.getElementById("screen-hub").classList.remove("hidden");
+  loadTotalPlays();
+}
+
+function logoutToLogin() {
+  sessionStorage.removeItem("vydra_v_auth");
+  document.getElementById("screen-hub").classList.add("hidden");
+  document.getElementById("screen-login").classList.remove("hidden");
+}
+
+function resetGameProgress() {
+  state.completed = { 1: false, 2: false, 3: false, 4: false, 5: false };
+  state.currentStation = 0;
+  state.startTime = Date.now();
+  state.mistakes = 0;
+  state.mistakesByStation = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  state.mistakeDetails = [];
+  state.hintsUsed = 0;
+  state.hintsByStation = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+  for (let i = 1; i <= 5; i++) {
+    const pin = document.getElementById(`pin-${i}`);
+    if (pin) {
+      pin.classList.remove("done");
+      pin.querySelector(".pin-check")?.classList.add("hidden");
+    }
+    const digitEl = document.getElementById(`digit-${i}`);
+    if (digitEl) {
+      digitEl.textContent = "?";
+      digitEl.classList.remove("unlocked");
+    }
+  }
+  const chestPin = document.getElementById("pin-chest");
+  if (chestPin) {
+    chestPin.classList.add("locked");
+    chestPin.classList.remove("ready");
+  }
+}
+
+function launchEscapeGame(mode = "standard") {
+  state.mode = mode;
+  resetGameProgress();
+  trackGamePlay(mode);
+
+  const badge = document.getElementById("player-badge");
+  if (badge)
+    badge.textContent = `${state.playerName} (${mode === "easy" ? "3. tř." : "4. tř."})`;
+  const soundBtn = document.getElementById("btn-sound");
+  if (soundBtn) soundBtn.textContent = state.soundOn ? "🔊" : "🔇";
+
+  document.getElementById("screen-hub").classList.add("hidden");
+  document.getElementById("top-bar").classList.remove("hidden");
+  document.getElementById("hub-floating-btn")?.classList.remove("hidden");
+
+  showMap();
+  playSuccess();
+}
+
+function confirmLeaveGame() {
+  document.getElementById("modal-leave-game")?.classList.remove("hidden");
+}
+function closeLeaveModal() {
+  document.getElementById("modal-leave-game")?.classList.add("hidden");
+}
+function goToHubNow() {
+  closeLeaveModal();
+  resetGameProgress();
+  openHubScreen();
+}
+
+/* === MAPA A STANOVIŠTĚ === */
+function showMap() {
+  state.currentStation = 0;
+  state.hasAttemptedCurrent = true;
+  state.currentHint =
+    "Klikni na některé z 5 míst na mapě údolí. Za každý splněný úkol se ti nahoře odemkne jedna číslice kódu ke kouzelné truhle!";
+  document.getElementById("screen-station").classList.add("hidden");
+  document.getElementById("screen-victory").classList.add("hidden");
+  document.getElementById("screen-map").classList.remove("hidden");
+  document.getElementById("guide-widget")?.classList.remove("hidden");
+  document.getElementById("guide-bubble")?.classList.add("hidden");
+  document.getElementById("btn-back-map")?.classList.add("invisible-slot");
+
+  let count = 0;
+  for (let i = 1; i <= 5; i++) {
+    const pin = document.getElementById(`pin-${i}`);
+    const digitEl = document.getElementById(`digit-${i}`);
+    if (state.completed[i]) {
+      count++;
+      if (pin) {
+        pin.classList.add("done");
+        pin.querySelector(".pin-check")?.classList.remove("hidden");
+      }
+      if (digitEl) {
+        digitEl.textContent = stationCodes[i];
+        digitEl.classList.add("unlocked");
+      }
+    }
+  }
+
+  const chestPin = document.getElementById("pin-chest");
+  const chestLabel = document.getElementById("chest-label");
+  if (count === 5) {
+    chestPin?.classList.remove("locked");
+    chestPin?.classList.add("ready");
+    if (chestLabel) chestLabel.textContent = "🔓 Odemknout truhlu! (5/5)";
+    state.currentHint =
+      "Výborně! Máš všech 5 číslic kódu (3-7-5-9-2). Klikni na kouzelnou truhlu na kopci a odemkni ji!";
+  } else {
+    if (chestLabel) chestLabel.textContent = `🔒 Kouzelná truhla (${count}/5)`;
+  }
+}
+
+function completeStation(id) {
+  state.completed[id] = true;
+  const digitEl = document.getElementById(`digit-${id}`);
+  if (digitEl) {
+    digitEl.textContent = stationCodes[id];
+    digitEl.classList.add("unlocked");
+  }
+  playSuccess();
+
+  const box = document.getElementById("station-feedback");
+  if (!box) return;
+  box.innerHTML = `
+    <div>🎉 Skvělá práce! Získal jsi číslici <strong>${stationCodes[id]}</strong> do kódu ke kouzelné truhle!</div>
+    <button class="btn-primary" style="margin-top: 10px;" onclick="showMap()">Zpět na mapu údolí 🌊</button>
+  `;
+  box.className = "feedback-box ok";
+  box.classList.remove("hidden");
+}
+
+function showFeedback(text, isOk) {
+  const box = document.getElementById("station-feedback");
+  if (!box) return;
+
+  if (isOk) {
+    box.textContent = text;
+    box.className = "feedback-box ok";
+  } else {
+    box.innerHTML = `
+      <div class="feedback-err-wrap">
+        <img
+          src="images/skritek-vymysl.png"
+          alt="Skřítek Výmysl"
+          class="goblin-err-img"
+          onerror="this.style.display='none'"
+        />
+        <span>${text}</span>
+      </div>
+    `;
+    box.className = "feedback-box err";
+  }
+  box.classList.remove("hidden");
+}
+
+const stationConfigs = {
+  1: {
+    title: "1. Říční lukostřelba",
+    desc: "Namiř na správný terč a tref slovo, které patří do věty!",
+  },
+  2: {
+    title: "2. Vydří spižírna",
+    desc: "Roztřiď zásoby do správných košů! Chytáky s měkkým I/Í odlož bokem.",
+  },
+  3: {
+    title: "3. Vrbové bludiště",
+    desc: "Najdi cestu ven z lesa! Vyber vždy pravopisně správnou větu.",
+  },
+  4: {
+    title: "4. Vydří svitek",
+    desc: "Najdi všechny pravopisné chyby na starém svitku, klikni na ně a zkontroluj je!",
+  },
+  5: {
+    title: "5. Vydří trezor (Tajná šifra)",
+    desc: "Vyřeš hádanku a napiš do trezoru správné slovo po V!",
+  },
+};
+
+function openStation(id) {
+  const guideWidget = document.getElementById("guide-widget");
+  if (guideWidget) {
+    if (id === 2) guideWidget.classList.add("hidden");
+    else guideWidget.classList.remove("hidden");
+  }
+  document.getElementById("guide-bubble")?.classList.add("hidden");
+  document.getElementById("btn-back-map")?.classList.remove("invisible-slot");
+
+  state.currentStation = id;
+  state.hasAttemptedCurrent = false;
+  const cfg = stationConfigs[id];
+  if (!cfg) return;
+
+  document.getElementById("screen-map").classList.add("hidden");
+  document.getElementById("screen-station").classList.remove("hidden");
+  document.getElementById("station-feedback").classList.add("hidden");
+  document.getElementById("station-title").textContent = cfg.title;
+  document.getElementById("station-desc").textContent = cfg.desc;
+  document.getElementById("station-bg").style.backgroundImage =
+    `url('images/stanoviste-${id}.jpg')`;
+
+  const body = document.getElementById("station-body");
+  body.innerHTML = "";
+  if (id === 1) renderArchery(body);
+  if (id === 2) renderPantry(body);
+  if (id === 3) renderForestMaze(body);
+  if (id === 4) renderScroll(body);
+  if (id === 5) renderVaultCipher(body);
+}
+
+/* === 1. ŘÍČNÍ LUKOSTŘELBA (8 lehčí / 12 plná) === */
+function renderArchery(container) {
+  const allQuestions = [
+    {
+      sentence: "Na kopci nad městem ___ velká bílá věž.",
+      options: ["vysela", "visela"],
+      correct: "visela",
+      hint: "„Viset“ (být zavěšen) není vyjmenované slovo → měkké I.",
+    },
+    {
+      sentence: "V okně se ozývalo ___ malého ptáčka, který vzlétl vysoko.",
+      options: ["vysoké", "visoké"],
+      correct: "vysoké",
+      hint: "„Vysoký“ je vyjmenované slovo po V → tvrdé Y.",
+    },
+    {
+      sentence: "Kolem řeky se večer ozývalo strašidelné vlčí ___.",
+      options: ["vytí", "vití"],
+      correct: "vytí",
+      hint: "„Výt“ (pes, vlk) je vyjmenované slovo po V → tvrdé Y.",
+    },
+    {
+      sentence: "Na louce se holky učily ___ věneček z pampelišek.",
+      options: ["výt", "vít"],
+      correct: "vít",
+      hint: "„Vít“ (plést věneček) není vyjmenované slovo → měkké Í.",
+    },
+    {
+      sentence: "U babičky na dvoře jsme viděli malou ___.",
+      options: ["vydru", "vidru"],
+      correct: "vydru",
+      hint: "„Vydra“ (zvíře) je vyjmenované slovo po V → tvrdé Y.",
+    },
+    {
+      sentence: "Na zdi v pokoji ___ velký obraz zámku.",
+      options: ["visí", "vysí"],
+      correct: "visí",
+      hint: "„Viset“ není vyjmenované slovo → měkké I.",
+    },
+    {
+      sentence: "Tatínek musel ___ všechny staré hračky ze skříně.",
+      options: ["vyndat", "vindat"],
+      correct: "vyndat",
+      hint: "Předpona vy-/vý- se píše vždy s tvrdým Y.",
+    },
+    {
+      sentence: "V noci na půdě starého hradu houkal ___.",
+      options: ["výr", "vír"],
+      correct: "výr",
+      hint: "„Výr“ (velká sova) je vyjmenované slovo po V → tvrdé Ý.",
+    },
+    {
+      sentence: "V řece pod jezem se točil nebezpečný vodní ___.",
+      options: ["výr", "vír"],
+      correct: "vír",
+      hint: "„Vír“ (vodní nebo větrný) není vyjmenované slovo → měkké Í.",
+    },
+    {
+      sentence: "Děti se na školním výletě rády ___ na dlouhou túru.",
+      options: ["vydaly", "vidaly"],
+      correct: "vydaly",
+      hint: "Předpona vy- se píše s tvrdým Y.",
+    },
+    {
+      sentence: "Starší sestra si dnes ___ vlasy do pěkného drdolu.",
+      options: ["svyla", "svila"],
+      correct: "svila",
+      hint: "Od slova „vít“ (stočit) → měkké I.",
+    },
+    {
+      sentence: "Včera nám učitelka vyprávěla zajímavé ___.",
+      options: ["příběhy", "příběhi"],
+      correct: "příběhy",
+      hint: "Po H píšeme tvrdé Y.",
+    },
+  ];
+  const questions =
+    state.mode === "easy" ? allQuestions.slice(0, 8) : allQuestions;
+  let idx = 0,
+    answered = false;
+
+  function draw() {
+    const q = questions[idx];
+    state.currentHint = q.hint;
+    state.hasAttemptedCurrent = false;
+    answered = false;
+
+    container.innerHTML = `
+      <div class="archery-arena">
+        <div class="archery-sentence-card">
+          <div class="step-counter">Výstřel ${idx + 1} z ${questions.length}</div>
+          <div id="archery-sentence-text">${q.sentence}</div>
+        </div>
+        <div class="targets-row">
+          ${q.options
+            .map(
+              (opt) => `
+            <button class="wood-target-btn" data-val="${opt}">
+              <span class="target-word">${opt}</span>
+              <span class="target-sub">🏹 Vystřelit šíp</span>
+            </button>`,
+            )
+            .join("")}
+        </div>
+        <div id="archery-next-wrap" style="text-align:center; margin-top: 8px;" class="hidden"></div>
+      </div>`;
+
+    container.querySelectorAll(".wood-target-btn").forEach((btn) => {
+      btn.onclick = () => {
+        if (answered) return;
+        if (btn.dataset.val === q.correct) {
+          answered = true;
+          playSuccess();
+          document.getElementById("archery-sentence-text").innerHTML =
+            q.sentence.replace(
+              "___",
+              `<span class="filled-word">${q.correct}</span>`,
+            );
+          container.querySelectorAll(".wood-target-btn").forEach((b) => {
+            b.disabled = true;
+            if (b.dataset.val === q.correct) b.classList.add("ans-correct");
+          });
+          showFeedback(`✅ Přímý zásah! ${q.hint}`, true);
+          if (idx + 1 < questions.length) {
+            const nextWrap = document.getElementById("archery-next-wrap");
+            nextWrap.classList.remove("hidden");
+            nextWrap.innerHTML = `<button class="btn-primary" id="btn-arch-next">Další terč (${idx + 2}/${questions.length}) ➡</button>`;
+            document.getElementById("btn-arch-next").onclick = () => {
+              idx++;
+              document
+                .getElementById("station-feedback")
+                ?.classList.add("hidden");
+              draw();
+            };
+          } else {
+            completeStation(1);
+          }
+        } else {
+          state.hasAttemptedCurrent = true;
+          recordMistake(
+            1,
+            "1. Říční lukostřelba",
+            `ve větě „${q.sentence}“ patří „${q.correct}“`,
+          );
+          playError();
+          btn.classList.add("ans-wrong");
+          setTimeout(() => btn.classList.remove("ans-wrong"), 450);
+          showFeedback(
+            "Šíp minul terč! Zkus druhý (nebo klikni na vydru Vilmu).",
+            false,
+          );
+        }
+      };
+    });
+  }
+  draw();
+}
+
+/* === 2. VYDŘÍ SPIŽÍRNA (TŘÍDĚNÍ DO 5 KOŠŮ + CHYTÁKY) === */
+function renderPantry(container) {
+  const easyRounds = [
+    {
+      title: "Lehčí verze: 5 košů + 2 chytáky",
+      chests: [
+        { id: "VYSOKY", title: "1. VYSOKÝ", items: [] },
+        { id: "VYT", title: "2. VÝT", items: [] },
+        { id: "VYDRA", title: "3. VYDRA", items: [] },
+        { id: "VYR", title: "4. VÝR", items: [] },
+        { id: "ZVYK", title: "5. ZVYK", items: [] },
+      ],
+      words: [
+        { text: "výška", target: "VYSOKY" },
+        { text: "vysočina", target: "VYSOKY" },
+        { text: "zavýt", target: "VYT" },
+        { text: "vytí", target: "VYT" },
+        { text: "vydří", target: "VYDRA" },
+        { text: "vydrýsek", target: "VYDRA" },
+        { text: "výrův", target: "VYR" },
+        { text: "zvyknout", target: "ZVYK" },
+        { text: "vít (věnec)", target: "TRAP" },
+        { text: "vír (vodní)", target: "TRAP" },
+      ],
+    },
+  ];
+  const standardRounds = [
+    {
+      title: "1. část: První pětice vyjmenovaných slov po V",
+      chests: [
+        { id: "VYSOKY", title: "1. VYSOKÝ", items: [] },
+        { id: "VYT", title: "2. VÝT", items: [] },
+        { id: "VYDRA", title: "3. VYDRA", items: [] },
+        { id: "VYR", title: "4. VÝR", items: [] },
+        { id: "ZVYK", title: "5. ZVYK", items: [] },
+      ],
+      words: [
+        { text: "výška", target: "VYSOKY" },
+        { text: "vysočina", target: "VYSOKY" },
+        { text: "zavýt", target: "VYT" },
+        { text: "vytí", target: "VYT" },
+        { text: "vydří", target: "VYDRA" },
+        { text: "vydrýsek", target: "VYDRA" },
+        { text: "výrův", target: "VYR" },
+        { text: "výreček", target: "VYR" },
+        { text: "zvyknout", target: "ZVYK" },
+        { text: "návyk", target: "ZVYK" },
+        { text: "vít (věnec)", target: "TRAP" },
+        { text: "vír (vodní)", target: "TRAP" },
+        { text: "viset", target: "TRAP" },
+      ],
+    },
+    {
+      title: "2. část: Druhá pětice slov po V",
+      chests: [
+        { id: "VYKAT", title: "1. VYKAT", items: [] },
+        { id: "VYSKAT", title: "2. VÝSKAT", items: [] },
+        { id: "VYZVA", title: "3. VÝZVA", items: [] },
+        { id: "VYSLYS", title: "4. VYSLYŠET", items: [] },
+        { id: "VYZNA", title: "5. VÝZNAM", items: [] },
+      ],
+      words: [
+        { text: "vykání", target: "VYKAT" },
+        { text: "výskot", target: "VYSKAT" },
+        { text: "zavýsknout", target: "VYSKAT" },
+        { text: "vyzvat", target: "VYZVA" },
+        { text: "vyzvání", target: "VYZVA" },
+        { text: "vyslyšení", target: "VYSLYS" },
+        { text: "významný", target: "VYZNA" },
+        { text: "významově", target: "VYZNA" },
+        { text: "víko", target: "TRAP" },
+        { text: "vítr", target: "TRAP" },
+        { text: "vidět", target: "TRAP" },
+      ],
+    },
+  ];
+  const rounds = state.mode === "easy" ? easyRounds : standardRounds;
+  rounds.forEach((r) => r.words.sort(() => Math.random() - 0.5));
+
+  let roundIdx = 0,
+    trapItems = [],
+    selectedWordIdx = null;
+
+  function handlePlace(wordIdx, targetId) {
+    const r = rounds[roundIdx];
+    const word = r.words[wordIdx];
+    if (!word || word.done) return;
+
+    if (word.target === targetId) {
+      word.done = true;
+      selectedWordIdx = null;
+      if (targetId === "TRAP") trapItems.push(word.text);
+      else r.chests.find((c) => c.id === targetId)?.items.push(word.text);
+      playSuccess();
+
+      if (r.words.every((w) => w.done)) {
+        roundIdx++;
+        if (roundIdx < rounds.length) {
+          trapItems = [];
+          draw();
+          showFeedback(
+            "Skvěle! První pětice košů je plná. Teď druhá část!",
+            true,
+          );
+        } else {
+          container.innerHTML = `<div class="archery-sentence-card">Výborně! Roztřídil jsi všechny zásoby ve vydří spižírně!</div>`;
+          completeStation(2);
+        }
+      } else {
+        draw();
+        showFeedback(
+          `✅ Správně! Kartička „${word.text}“ je na svém místě.`,
+          true,
+        );
+      }
+    } else {
+      recordMistake(
+        2,
+        "2. Vydří spižírna",
+        `slovo „${word.text}“ nepatří do zvoleného koše`,
+      );
+      playError();
+      showFeedback(
+        word.target === "TRAP"
+          ? `❌ Chyták! „${word.text}“ je slovo s měkkým I/Í – dej ho bokem!`
+          : `❌ Slovo „${word.text}“ do tohoto koše nepatří.`,
+        false,
+      );
+    }
+  }
+
+  function draw() {
+    const r = rounds[roundIdx];
+    const remaining = r.words.filter((w) => !w.done).length;
+    container.innerHTML = `
+      <div style="text-align:center; margin-bottom:8px;">
+        <span class="step-counter">Kolo ${roundIdx + 1}/${rounds.length} (${r.title}) • Zbývá: ${remaining}</span>
+      </div>
+      <div class="drag-words-pool">
+        ${r.words.map((w, i) => (w.done ? "" : `<div class="drag-card ${selectedWordIdx === i ? "selected-card" : ""}" draggable="true" data-i="${i}">🐚 ${w.text}</div>`)).join("")}
+      </div>
+      <div class="five-chests-row">
+        ${r.chests.map((c) => `<div class="chest-dropzone chest-mini" data-target="${c.id}"><div class="chest-emoji-icon">🧺</div><h4>${c.title}</h4><div class="chest-items">${c.items.map((t) => `<span class="sorted-badge">${t}</span>`).join("")}</div></div>`).join("")}
+      </div>
+      <div class="chest-dropzone trap-zone" data-target="TRAP">
+        <div class="trap-header">🚫 <strong>Chytáky (nepříbuzná slova s I / Í)</strong> – odlož sem</div>
+        <div class="chest-items">${trapItems.map((t) => `<span class="trap-badge">${t}</span>`).join("")}</div>
+      </div>`;
+
+    container.querySelectorAll(".drag-card").forEach((card) => {
+      const idx = Number(card.dataset.i);
+      card.addEventListener("click", () => {
+        selectedWordIdx = selectedWordIdx === idx ? null : idx;
+        draw();
+      });
+      card.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", String(idx));
+      });
+    });
+
+    container.querySelectorAll(".chest-dropzone").forEach((zone) => {
+      zone.addEventListener("click", () => {
+        if (selectedWordIdx !== null)
+          handlePlace(selectedWordIdx, zone.dataset.target);
+      });
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("drag-over");
+      });
+      zone.addEventListener("dragleave", () =>
+        zone.classList.remove("drag-over"),
+      );
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("drag-over");
+        handlePlace(
+          Number(e.dataTransfer.getData("text/plain")),
+          zone.dataset.target,
+        );
+      });
+    });
+  }
+  draw();
+}
+
+/* === 3. VRBOVÉ BLUDIŠTĚ === */
+function renderForestMaze(container) {
+  const fullPathCoords = [
+    [0, 1],
+    [1, 1],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+    [2, 4],
+    [3, 4],
+    [4, 4],
+    [4, 3],
+    [4, 2],
+    [5, 2],
+    [6, 2],
+    [6, 3],
+    [7, 3],
+    [8, 3],
+    [9, 3],
+  ];
+
+  const allSteps = [
+    {
+      prompt: "1. Kudy vede cesta? Vyber správnou větu:",
+      good: {
+        label: "U řeky jsme zahlédli hravou vydru.",
+        hint: "„vydra“ je vyjmenované slovo po V → tvrdé Y.",
+      },
+      bad: {
+        label: "V tůňce plavala malá vidra.",
+        hint: "Chyba! „vydra“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "2. Která věta je bez chyby?",
+      good: {
+        label: "V lese v noci houkal velký výr.",
+        hint: "„výr“ (sova) je vyjmenované slovo po V → tvrdé Ý.",
+      },
+      bad: {
+        label: "Na smrku seděl strašidelný vír.",
+        hint: "Chyba! Sova „výr“ má tvrdé Ý.",
+      },
+    },
+    {
+      prompt: "3. Který rozcestník je správně?",
+      good: {
+        label: "V řece se vytvořil hluboký vodní vír.",
+        hint: "„vír“ (vodní) není vyjmenované slovo → měkké Í.",
+      },
+      bad: {
+        label: "Pod mostem se točil nebezpečný výr.",
+        hint: "Chyba! Vodní „vír“ má měkké Í.",
+      },
+    },
+    {
+      prompt: "4. Dávej pozor na chytáky!",
+      good: {
+        label: "Na stěně visel pěkný barevný obraz.",
+        hint: "„viset“ není vyjmenované slovo → měkké I.",
+      },
+      bad: {
+        label: "Z lustru vysela dlouhá pavučina.",
+        hint: "Chyba! „viset“ má měkké I.",
+      },
+    },
+    {
+      prompt: "5. Pokračuj správným směrem:",
+      good: {
+        label: "Děti se učí mít dobrý zvyk.",
+        hint: "„zvyk“ je vyjmenované slovo po V → tvrdé Y.",
+      },
+      bad: {
+        label: "Ranní cvičení je užitečný zvik.",
+        hint: "Chyba! „zvyk“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "6. Která věta je napsaná správně?",
+      good: {
+        label: "V dálce bylo slyšet hlasité vlčí vytí.",
+        hint: "„výt“ (vlk, pes) je vyjmenované slovo po V → tvrdé Y.",
+      },
+      bad: {
+        label: "V noci se ozývalo smutné vití.",
+        hint: "Chyba! „výt“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "7. Kterou cestou vyjdeme z lesa?",
+      good: {
+        label: "Na louce jsme si chtěly vít věneček.",
+        hint: "„vít“ (věnec) není vyjmenované slovo → měkké Í.",
+      },
+      bad: {
+        label: "Z kvítí se dá pěkně výt věnec.",
+        hint: "Chyba! Plést věnec = „vít“ s měkkým Í.",
+      },
+    },
+    {
+      prompt: "8. Drž se správné stezky!",
+      good: {
+        label: "Učení je pro nás velký významný úkol.",
+        hint: "„význam“ má tvrdé Ý.",
+      },
+      bad: {
+        label: "Slovo má v textu důležitý víznam.",
+        hint: "Chyba! „význam“ má tvrdé Ý.",
+      },
+    },
+    {
+      prompt: "9. Která věta má správný pravopis?",
+      good: {
+        label: "Na oslavě děti radostně výskaly.",
+        hint: "„výskat“ je vyjmenované slovo po V → tvrdé Ý.",
+      },
+      bad: {
+        label: "Holky v bazénu nahlas vískaly.",
+        hint: "Chyba! „výskat“ má tvrdé Ý.",
+      },
+    },
+    {
+      prompt: "10. Závěrečný krok z bludiště!",
+      good: {
+        label: "Cizím dospělým lidem slušně vykáme.",
+        hint: "„vykat“ je vyjmenované slovo po V → tvrdé Y.",
+      },
+      bad: {
+        label: "Paní učitelce vždy slušně vikáme.",
+        hint: "Chyba! „vykat“ má tvrdé Y.",
+      },
+    },
+  ];
+
+  const steps = state.mode === "easy" ? allSteps.slice(0, 7) : allSteps;
+  const pathCoords = fullPathCoords.slice(0, steps.length + 1);
+  let stepIdx = 0,
+    swapOrder = false,
+    locked = false;
+
+  function renderSvgMaze(cur) {
+    const cols = 10,
+      rows = 6,
+      cell = 38,
+      pad = 10;
+    const w = cols * cell + pad * 2,
+      h = rows * cell + pad * 2;
+    const isPath = (c, r) =>
+      pathCoords.some(([pc, pr]) => pc === c && pr === r);
+    const isVisited = (c, r) =>
+      pathCoords.slice(0, cur + 1).some(([pc, pr]) => pc === c && pr === r);
+    let cells = "";
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = pad + c * cell,
+          y = pad + r * cell;
+        if (!isPath(c, r)) {
+          cells += `<rect x="${x + 2}" y="${y + 2}" width="${cell - 4}" height="${cell - 4}" rx="7" fill="#134e4a" stroke="#042f2e" stroke-width="1.5" />
+          <text x="${x + cell / 2}" y="${y + cell / 2 + 5}" text-anchor="middle" font-size="14">🌿</text>`;
+        } else {
+          const v = isVisited(c, r);
+          cells += `<rect x="${x + 3}" y="${y + 3}" width="${cell - 6}" height="${cell - 6}" rx="8" fill="${v ? "#fef08a" : "#ccfbf1"}" stroke="${v ? "#d97706" : "#14b8a6"}" stroke-width="2" />`;
+        }
+      }
+    }
+    const cc = pathCoords[Math.min(cur, pathCoords.length - 1)];
+    const gc = pathCoords[pathCoords.length - 1];
+    return `<svg viewBox="0 0 ${w} ${h}" class="maze-svg-board">
+      <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="14" fill="#0f766e" stroke="#f59e0b" stroke-width="3" />
+      ${cells}
+      <text x="${pad + gc[0] * cell + cell / 2}" y="${pad + gc[1] * cell + cell / 2 + 5}" text-anchor="middle" font-size="16">🏁</text>
+      <circle cx="${pad + cc[0] * cell + cell / 2}" cy="${pad + cc[1] * cell + cell / 2}" r="13" fill="#fff" stroke="#d97706" stroke-width="2.5" />
+      <text x="${pad + cc[0] * cell + cell / 2}" y="${pad + cc[1] * cell + cell / 2 + 5}" text-anchor="middle" font-size="15">🦦</text>
+    </svg>`;
+  }
+
+  function choose(isGood, btnEl) {
+    if (locked) return;
+    locked = true;
+    const s = steps[stepIdx];
+
+    if (btnEl) {
+      if (isGood) {
+        btnEl.style.background =
+          "linear-gradient(180deg, #86efac 0%, #22c55e 100%)";
+        btnEl.style.borderColor = "#14532d";
+        btnEl.style.color = "#052e16";
+        btnEl.innerHTML = `✅ ${s.good.label}`;
+      } else {
+        btnEl.style.background =
+          "linear-gradient(180deg, #fca5a5 0%, #ef4444 100%)";
+        btnEl.style.borderColor = "#7f1d1d";
+        btnEl.style.color = "#ffffff";
+        btnEl.innerHTML = `❌ ${s.bad.label}`;
+      }
+    }
+
+    if (isGood) {
+      showFeedback(`✅ Správně! ${s.good.hint}`, true);
+      playSuccess();
+      setTimeout(() => {
+        stepIdx++;
+        swapOrder = Math.random() > 0.5;
+        locked = false;
+        document.getElementById("station-feedback")?.classList.add("hidden");
+        if (stepIdx >= steps.length) {
+          container.innerHTML = `<div class="maze-layout">${renderSvgMaze(steps.length)}<div class="maze-controls-card"><div class="step-counter">Hotovo!</div><p class="maze-prompt">🦦 Vydra Vilma našla cestu z bludiště!</p></div></div>`;
+          completeStation(3);
+        } else {
+          draw();
+        }
+      }, 1200);
+    } else {
+      state.hasAttemptedCurrent = true;
+      recordMistake(3, "3. Vrbové bludiště", s.bad.hint);
+      playError();
+      const wentBack = stepIdx > 0;
+      showFeedback(
+        wentBack
+          ? `❌ ${s.bad.hint} Vydra se vrací o krok zpět!`
+          : `❌ ${s.bad.hint}`,
+        false,
+      );
+      setTimeout(() => {
+        if (stepIdx > 0) stepIdx--;
+        locked = false;
+        draw();
+      }, 1200);
+    }
+  }
+
+  function draw() {
+    const s = steps[stepIdx];
+    state.currentHint = s.good.hint;
+    state.hasAttemptedCurrent = false;
+    const b1 = `<button class="maze-sign-btn" onclick="window._mazePick(true, this)">🌿 ${s.good.label}</button>`;
+    const b2 = `<button class="maze-sign-btn" onclick="window._mazePick(false, this)">🌿 ${s.bad.label}</button>`;
+    container.innerHTML = `<div class="maze-layout">${renderSvgMaze(stepIdx)}<div class="maze-controls-card"><div class="step-counter">Rozcestí ${stepIdx + 1} z ${steps.length}</div><p class="maze-prompt">${s.prompt}</p><div class="maze-signs-col">${swapOrder ? b2 + b1 : b1 + b2}</div></div></div>`;
+  }
+  window._mazePick = choose;
+  draw();
+}
+
+/* === 4. VYDŘÍ SVITEK (HLEDÁNÍ CHYB) === */
+function renderScroll(container) {
+  const standardScrolls = [
+    {
+      title: "1. svitek: Příhoda u řeky",
+      hint: "Pozor na „viset“ a „vít“ (věnec). Najdi 4 chyby po V!",
+      tokens: [
+        { t: "Na", err: false },
+        { t: "vysoké", err: false },
+        { t: "vrbě", err: false },
+        { t: "vysela", err: true, fix: "visela" },
+        { t: "látková", err: false },
+        { t: "taška.", err: false },
+        { t: "Pod", err: false },
+        { t: "stromem", err: false },
+        { t: "si", err: false },
+        { t: "hrála", err: false },
+        { t: "malá", err: false },
+        { t: "vidra,", err: true, fix: "vydra," },
+        { t: "když", err: false },
+        { t: "najednou", err: false },
+        { t: "z", err: false },
+        { t: "lesa", err: false },
+        { t: "uslyšela", err: false },
+        { t: "hlasité", err: false },
+        { t: "vití", err: true, fix: "vytí" },
+        { t: "vlka", err: false },
+        { t: "i", err: false },
+        { t: "houkání,", err: false },
+        { t: "které", err: false },
+        { t: "vydával", err: false },
+        { t: "velký", err: false },
+        { t: "vír.", err: true, fix: "výr." },
+      ],
+    },
+    {
+      title: "2. svitek: Večerní výlet",
+      hint: "Pozor na „vodní vír“ a „vykat“. Najdi 4 chyby po V!",
+      tokens: [
+        { t: "U", err: false },
+        { t: "jezu", err: false },
+        { t: "se", err: false },
+        { t: "točil", err: false },
+        { t: "velký", err: false },
+        { t: "vodní", err: false },
+        { t: "výr.", err: true, fix: "vír." },
+        { t: "Děti", err: false },
+        { t: "tam", err: false },
+        { t: "potkaly", err: false },
+        { t: "pána,", err: false },
+        { t: "kterému", err: false },
+        { t: "slušně", err: false },
+        { t: "vikaly.", err: true, fix: "vykaly." },
+        { t: "Měly", err: false },
+        { t: "dobrý", err: false },
+        { t: "zvik", err: true, fix: "zvyk" },
+        { t: "zdravit", err: false },
+        { t: "a", err: false },
+        { t: "radostí", err: false },
+        { t: "nahlas", err: false },
+        { t: "vískaly.", err: true, fix: "výskaly." },
+      ],
+    },
+  ];
+  const scrolls =
+    state.mode === "easy" ? standardScrolls.slice(0, 1) : standardScrolls;
+
+  let sIdx = 0,
+    selected = new Set(),
+    evaluated = false;
+
+  function draw() {
+    const cur = scrolls[sIdx];
+    const errCount = cur.tokens.filter((t) => t.err).length;
+    state.currentHint = cur.hint;
+    const allOk =
+      evaluated &&
+      [...selected].every((i) => cur.tokens[i].err) &&
+      selected.size === errCount;
+    const html = cur.tokens
+      .map((tok, i) => {
+        const sel = selected.has(i);
+        let cls = "book-word",
+          txt = tok.t;
+        if (!evaluated && sel) cls += " book-word-selected";
+        else if (evaluated && sel && tok.err) {
+          cls += " found-error";
+          txt = tok.fix;
+        } else if (evaluated && sel && !tok.err) cls += " book-word-wrong";
+        return `<span class="${cls}" onclick="window._scrollToggle(${i})">${txt}</span>`;
+      })
+      .join(" ");
+
+    let btn = !evaluated
+      ? `<button class="btn-primary" onclick="window._scrollCheck()">📜 Zkontrolovat (${selected.size}/${errCount})</button>`
+      : allOk && sIdx < scrolls.length - 1
+        ? `<button class="btn-primary" onclick="window._scrollNext()">Další svitek (${sIdx + 2}/${scrolls.length}) ➡</button>`
+        : !allOk
+          ? `<button class="btn-primary" onclick="window._scrollRetry()">🔄 Zkusit znovu</button>`
+          : "";
+
+    container.innerHTML = `<div style="text-align:center;margin-bottom:10px;"><span class="step-counter">${cur.title} (${sIdx + 1}/${scrolls.length}) • Označeno: ${selected.size}/${errCount}</span></div><div class="book-page">${html}</div><div style="text-align:center;margin-top:12px;">${btn}</div>`;
+  }
+
+  window._scrollToggle = (i) => {
+    if (evaluated) return;
+    const errCount = scrolls[sIdx].tokens.filter((t) => t.err).length;
+    if (selected.has(i)) selected.delete(i);
+    else if (selected.size < errCount) selected.add(i);
+    draw();
+  };
+  window._scrollCheck = () => {
+    const cur = scrolls[sIdx];
+    const errCount = cur.tokens.filter((t) => t.err).length;
+    if (selected.size < errCount) {
+      showFeedback(
+        `Označil jsi jen ${selected.size} z ${errCount} slov.`,
+        false,
+      );
+      return;
+    }
+    evaluated = true;
+    const ok = [...selected].filter((i) => cur.tokens[i].err).length;
+    if (ok === errCount) {
+      playSuccess();
+      draw();
+      if (sIdx < scrolls.length - 1)
+        showFeedback("Výborně! Všechny chyby opraveny!", true);
+      else completeStation(4);
+    } else {
+      state.hasAttemptedCurrent = true;
+      recordMistake(
+        4,
+        "4. Vydří svitek",
+        `v „${cur.title}“ nenalezeny všechny chyby`,
+      );
+      playError();
+      draw();
+      showFeedback(`Našel jsi ${ok} z ${errCount} chyb. Zkus to znovu!`, false);
+    }
+  };
+  window._scrollRetry = () => {
+    selected.clear();
+    evaluated = false;
+    draw();
+  };
+  window._scrollNext = () => {
+    sIdx++;
+    selected.clear();
+    evaluated = false;
+    draw();
+  };
+  draw();
+}
+
+/* === 5. VYDŘÍ TREZOR – NOVÁ OBMĚNĚNÁ MÍSTNOST (TAJNÁ ŠIFRA / DOPLŇOVÁNÍ) === */
+function renderVaultCipher(container) {
+  const allLocks = [
+    {
+      riddle: "Šelma žijící u vody, která výborně plave a je naší průvodkyní:",
+      answer: "vydra",
+      hint: "Začíná na „vy-“, je to vyjmenované slovo po V.",
+    },
+    {
+      riddle: "Naše největší sova, která má u uší chomáčky peří:",
+      answer: "výr",
+      hint: "Má jen 3 písmena a tvrdé Ý.",
+    },
+    {
+      riddle: "Opak slova nízký:",
+      answer: "vysoký",
+      hint: "Vyjmenované slovo po V → tvrdé Y.",
+    },
+    {
+      riddle: "Jak se nazývá točení vody pod jezem nebo silného větru?",
+      answer: "vír",
+      hint: "Není to sova, je to měkké Í!",
+    },
+    {
+      riddle: "Když si něco pravidelně děláš (např. čistíš zuby), je to dobrý:",
+      answer: "zvyk",
+      hint: "Má 4 písmena a tvrdé Y po V.",
+    },
+  ];
+  const locks = state.mode === "easy" ? allLocks.slice(0, 3) : allLocks;
+  let idx = 0;
+
+  function draw() {
+    const l = locks[idx];
+    state.currentHint = l.hint;
+    state.hasAttemptedCurrent = false;
+    const dots = locks
+      .map(
+        (_, i) => `<span class="vault-dot ${i < idx ? "solved" : ""}"></span>`,
+      )
+      .join("");
+
+    container.innerHTML = `
+      <div class="vault-arena">
+        <div class="step-counter">Zámek ${idx + 1} z ${locks.length}</div>
+        <div class="vault-riddle">🔐 ${l.riddle}</div>
+        <div class="vault-input-row">
+          <input type="text" id="vault-answer" class="vault-word-input" placeholder="Napiš slovo..." autocomplete="off" />
+          <button class="btn-primary" onclick="window._vaultCheck()">Odemknout 🔓</button>
+        </div>
+        <div class="vault-dots">${dots}</div>
+      </div>
+    `;
+    const inp = document.getElementById("vault-answer");
+    if (inp) {
+      inp.focus();
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") window._vaultCheck();
+      });
+    }
+  }
+
+  window._vaultCheck = () => {
+    const val = document
+      .getElementById("vault-answer")
+      .value.trim()
+      .toLowerCase();
+    const l = locks[idx];
+    if (!val) return;
+
+    if (val === l.answer) {
+      playSuccess();
+      idx++;
+      if (idx < locks.length) {
+        showFeedback(`✅ Zámek povolil! Správné slovo je „${l.answer}“.`, true);
+        setTimeout(() => {
+          document.getElementById("station-feedback")?.classList.add("hidden");
+          draw();
+        }, 1000);
+      } else {
+        container.innerHTML = `<div class="vault-arena"><div class="step-counter">Hotovo!</div><p class="vault-riddle">🎉 Všechny zámky Výrova trezoru jsou otevřené!</p></div>`;
+        completeStation(5);
+      }
+    } else {
+      state.hasAttemptedCurrent = true;
+      recordMistake(
+        5,
+        "5. Vydří trezor",
+        `napsáno „${val}“ místo „${l.answer}“`,
+      );
+      playError();
+      showFeedback(
+        `❌ Zámek drží! „${val}“ není správné slovo. Zkus to znovu (nebo klikni na vydru Vilmu).`,
+        false,
+      );
+    }
+  };
+  draw();
+}
+
+/* === TRUHLA A ODESLÁNÍ VÝSLEDKŮ === */
+function openChestModal() {
+  document.getElementById("chest-error")?.classList.add("hidden");
+  const input = document.getElementById("final-code-input");
+  if (input) {
+    input.value = "";
+    setTimeout(() => input.focus(), 100);
+  }
+  document.getElementById("modal-chest")?.classList.remove("hidden");
+}
+function closeChestModal() {
+  document.getElementById("modal-chest")?.classList.add("hidden");
+}
+function checkChestCode() {
+  if (document.getElementById("final-code-input").value.trim() === FINAL_CODE) {
+    closeChestModal();
+    showVictory();
+  } else {
+    state.mistakes++;
+    playError();
+    document.getElementById("chest-error")?.classList.remove("hidden");
+  }
+}
+
+function sendResultsToGoogleSheet() {
+  const parts = [];
+  for (let i = 1; i <= 5; i++)
+    if (state.hintsByStation[i] > 0)
+      parts.push(`S${i}:${state.hintsByStation[i]}×`);
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event: "finish_game",
+      date: new Date().toISOString(),
+      code: state.classCode || "Volná hra",
+      name: state.playerName,
+      timeFormatted: getElapsedFormatted(),
+      totalMistakes: state.mistakes,
+      mistakesByStation: state.mistakesByStation,
+      mistakeDetails: state.mistakeDetails.length
+        ? state.mistakeDetails.join(" | ")
+        : "Bez chyb",
+      hintsSummary:
+        state.hintsUsed > 0
+          ? `${state.hintsUsed}× (${parts.join(", ")})`
+          : "0×",
+      modeLabel: getModeLabel(state.mode),
+    }),
+  }).catch(() => {});
+}
+
+function showVictory() {
+  document.getElementById("guide-widget")?.classList.add("hidden");
+  document.getElementById("hub-floating-btn")?.classList.add("hidden");
+  document.getElementById("screen-map").classList.add("hidden");
+  document.getElementById("top-bar").classList.add("hidden");
+  document.getElementById("screen-victory").classList.remove("hidden");
+  document.getElementById("diploma-name").textContent = state.playerName;
+  document.getElementById("diploma-stats").textContent =
+    state.mistakes === 0
+      ? `🌟 Perfektní výprava bez jediné chyby! (Čas: ${getElapsedFormatted()}, nápovědy: ${state.hintsUsed}×)`
+      : `Čas: ${getElapsedFormatted()} • Opravených zádrhelů: ${state.mistakes} • Nápovědy: ${state.hintsUsed}×`;
+  playSuccess();
+  sendResultsToGoogleSheet();
+}
+
+function toggleGuideHint() {
+  const bubble = document.getElementById("guide-bubble");
+  const hintEl = document.getElementById("guide-hint");
+  if (!bubble) return;
+  const isOpening = bubble.classList.contains("hidden");
+  if (hintEl) {
+    if (state.currentStation > 0 && !state.hasAttemptedCurrent) {
+      hintEl.textContent =
+        "Nejdřív to zkus sám, poutníku! Když se ti to nepovede, ráda ti poradím.";
+    } else if (state.currentHint) {
+      hintEl.textContent = state.currentHint;
+      if (isOpening && state.currentStation >= 1 && state.currentStation <= 5) {
+        state.hintsUsed++;
+        state.hintsByStation[state.currentStation] =
+          (state.hintsByStation[state.currentStation] || 0) + 1;
+      }
+    }
+  }
+  bubble.classList.toggle("hidden");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const saved = sessionStorage.getItem("vydra_v_auth");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed?.classCode) {
+        state.playerName = parsed.playerName || "Poutník";
+        state.classCode = parsed.classCode;
+        openHubScreen();
+      }
+    } catch (_) {}
+  }
+  document.getElementById("class-code")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") verifyCodeAndOpenHub();
+  });
+});
