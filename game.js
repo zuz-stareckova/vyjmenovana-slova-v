@@ -1,9 +1,9 @@
 /* ==========================================================================
    POHÁDKOVÁ VÝPRAVA VYDRY VILMY – Vyjmenovaná slova po V
    Hlavní hra (4. třída) + připravené přepínání na lehčí verzi (3. třída)
+   + průběžné ukládání výsledků do Google Sheets podle sessionId
    ========================================================================== */
 
-// Zde vlož URL nového Google Apps Scriptu pro hru po V (napojené na tabulku / e-shop)
 const GOOGLE_SHEET_URL =
   "https://script.google.com/macros/s/AKfycbwFzFmpCKBIDL7t7Jho5SZaaWt_gHnTV6IhaJNLzxCV6yZBvulZIn0QZSIoQzdVVInu/exec";
 const stationCodes = { 1: "3", 2: "7", 3: "5", 4: "9", 5: "2" };
@@ -25,6 +25,7 @@ const state = {
   mistakeDetails: [],
   hintsUsed: 0,
   hintsByStation: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  sessionId: "",
 };
 
 function getModeLabel(mode) {
@@ -54,13 +55,51 @@ function trackGamePlay(modeName) {
   fetch(GOOGLE_SHEET_URL, {
     method: "POST",
     mode: "no-cors",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({
       event: "start_game",
       date: new Date().toISOString(),
       name: state.playerName,
       code: state.classCode,
       modeLabel: getModeLabel(modeName),
+    }),
+  }).catch(() => {});
+}
+
+/* === PRŮBĚŽNÉ I FINÁLNÍ ULOŽENÍ VÝSLEDKŮ === */
+function syncGameProgress(isFinished = false) {
+  if (!GOOGLE_SHEET_URL || !state.sessionId) return;
+
+  const doneCount = Object.values(state.completed).filter(Boolean).length;
+  const parts = [];
+  for (let i = 1; i <= 5; i++) {
+    if (state.hintsByStation[i] > 0)
+      parts.push(`S${i}:${state.hintsByStation[i]}×`);
+  }
+
+  const timeText = isFinished
+    ? getElapsedFormatted()
+    : `Rozehráno (${doneCount}/5) • ${getElapsedFormatted()}`;
+
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      sessionId: state.sessionId,
+      code: state.classCode || "Volná hra",
+      name: state.playerName,
+      timeFormatted: timeText,
+      totalMistakes: state.mistakes,
+      mistakesByStation: state.mistakesByStation,
+      mistakeDetails: state.mistakeDetails.length
+        ? state.mistakeDetails.join(" | ")
+        : "Bez chyb",
+      hintsSummary:
+        state.hintsUsed > 0
+          ? `${state.hintsUsed}× (${parts.join(", ")})`
+          : "0×",
+      modeLabel: getModeLabel(state.mode),
     }),
   }).catch(() => {});
 }
@@ -117,6 +156,7 @@ function recordMistake(stationId, stationName, detail) {
   }
   const entry = `${stationName}: ${detail}`;
   if (!state.mistakeDetails.includes(entry)) state.mistakeDetails.push(entry);
+  syncGameProgress(false);
 }
 
 /* === PŘIHLÁŠENÍ KÓDEM (PŘIPRAVENO NA E-SHOP) === */
@@ -211,6 +251,7 @@ function resetGameProgress() {
   state.mistakeDetails = [];
   state.hintsUsed = 0;
   state.hintsByStation = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  state.sessionId = `hra_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
   for (let i = 1; i <= 5; i++) {
     const pin = document.getElementById(`pin-${i}`);
@@ -235,6 +276,7 @@ function launchEscapeGame(mode = "standard") {
   state.mode = mode;
   resetGameProgress();
   trackGamePlay(mode);
+  syncGameProgress(false);
 
   const badge = document.getElementById("player-badge");
   if (badge)
@@ -313,6 +355,7 @@ function completeStation(id) {
     digitEl.classList.add("unlocked");
   }
   playSuccess();
+  syncGameProgress(false);
 
   const box = document.getElementById("station-feedback");
   if (!box) return;
@@ -747,7 +790,6 @@ function renderPantry(container) {
 
 /* === 3. VRBOVÉ BLUDIŠTĚ (15 KROKŮ – VYJMENOVANÁ SLOVA PO V) === */
 function renderForestMaze(container) {
-  // 16 souřadnic = start + 15 kroků (mřížka 10 sloupců × 6 řádků)
   const fullPathCoords = [
     [0, 1],
     [1, 1],
@@ -826,12 +868,12 @@ function renderForestMaze(container) {
     {
       prompt: "6. Která věta je napsaná správně?",
       good: {
-        label: "Na louce se pásly barevné krávy a býci.",
-        hint: "Slovo „krávy“ je v 1. p. množného čísla, ale pozor na V – teď jiný chyták:",
+        label: "Děti se učí, že v cizím městě mají starším lidem vykat.",
+        hint: "„vykat“ je vyjmenované slovo po V → tvrdé Y.",
       },
       bad: {
-        label: "Musíme se dobře výt do zimy.",
-        hint: "Chyba! Zde to má být „vít“ – správně: Uvijeme věneček.",
+        label: "Paní učitelce musíme vždy vikat.",
+        hint: "Chyba! „vykat“ má tvrdé Y.",
       },
     },
     {
@@ -915,12 +957,12 @@ function renderForestMaze(container) {
     {
       prompt: "14. Předposlední rozcestí:",
       good: {
-        label: "Znáte všechny obyvatele naší krásné vesnice?",
-        hint: "„vykat“ není totéž co „vy-“, ale v „vydra/vysoký/výt/výr“ je vždy tvrdé Y/Ý.",
+        label: "Kdo pořád žvýká žvýkačku, může mít brzy bolavou pusu.",
+        hint: "„žvýkat“ je vyjmenované slovo po V → tvrdé Ý.",
       },
       bad: {
-        label: "Znáte všechny obivatele vesnice?",
-        hint: "Chyba! „obyvatel“ má tvrdé Y.",
+        label: "Bratr rád celý den žvíká žvýkačku.",
+        hint: "Chyba! „žvýkat“ má tvrdé Ý.",
       },
     },
     {
@@ -936,30 +978,6 @@ function renderForestMaze(container) {
       },
     },
   ];
-
-  // Drobná oprava 6. a 14. věty pro naprostou čistotu vyjmenovaných slov po V:
-  allSteps[5] = {
-    prompt: "6. Která věta je napsaná správně?",
-    good: {
-      label: "Děti se učí, že v cizím městě mají starším lidem vykat.",
-      hint: "„vykat“ je vyjmenované slovo po V → tvrdé Y.",
-    },
-    bad: {
-      label: "Paní učitelce musíme vždy vikat.",
-      hint: "Chyba! „vykat“ má tvrdé Y.",
-    },
-  };
-  allSteps[13] = {
-    prompt: "14. Předposlední rozcestí:",
-    good: {
-      label: "Kdo pořád žvýká žvýkačku, může mít brzy bolavou pusu.",
-      hint: "„žvýkat“ je vyjmenované slovo po V → tvrdé Ý.",
-    },
-    bad: {
-      label: "Bratr rád celý den žvíká žvýkačku.",
-      hint: "Chyba! „žvýkat“ má tvrdé Ý.",
-    },
-  };
 
   const isEasy = state.mode === "easy";
   const steps = isEasy ? allSteps.slice(0, 10) : allSteps;
@@ -1146,7 +1164,7 @@ function renderScroll(container) {
         { t: "jsme", err: false },
         { t: "vyjeli", err: false },
         { t: "na", err: false },
-        { t: "szkolní", err: false },
+        { t: "školní", err: false },
         { t: "vílet,", err: true, fix: "výlet," },
         { t: "měli", err: false },
         { t: "jsme", err: false },
@@ -1241,7 +1259,7 @@ function renderScroll(container) {
         { t: "obivatele", err: true, fix: "obyvatele" },
         { t: "lesa", err: false },
         { t: "a", err: false },
-        { t: "všetko", err: false },
+        { t: "všechno", err: false },
         { t: "důkladně", err: false },
         { t: "visušil.", err: true, fix: "vysušil." },
       ],
@@ -1298,10 +1316,6 @@ function renderScroll(container) {
       ],
     },
   ];
-
-  // Drobná oprava překlepů „szkolní“ -> „školní“ a „všetko“ -> „všechno“:
-  standardScrolls[1].tokens[4].t = "školní";
-  standardScrolls[2].tokens[45].t = "všechno";
 
   const easyScrolls = [
     {
@@ -1594,7 +1608,6 @@ function renderVaultCipher(container) {
   function initLock() {
     const l = locks[idx];
     const chars = [...l.answer.split(""), ...(l.extra || [])];
-    // Zamíchání písmenek
     for (let i = chars.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [chars[i], chars[j]] = [chars[j], chars[i]];
@@ -1745,38 +1758,10 @@ function checkChestCode() {
     showVictory();
   } else {
     state.mistakes++;
+    syncGameProgress(false);
     playError();
     document.getElementById("chest-error")?.classList.remove("hidden");
   }
-}
-
-function sendResultsToGoogleSheet() {
-  const parts = [];
-  for (let i = 1; i <= 5; i++)
-    if (state.hintsByStation[i] > 0)
-      parts.push(`S${i}:${state.hintsByStation[i]}×`);
-  fetch(GOOGLE_SHEET_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      event: "finish_game",
-      date: new Date().toISOString(),
-      code: state.classCode || "Volná hra",
-      name: state.playerName,
-      timeFormatted: getElapsedFormatted(),
-      totalMistakes: state.mistakes,
-      mistakesByStation: state.mistakesByStation,
-      mistakeDetails: state.mistakeDetails.length
-        ? state.mistakeDetails.join(" | ")
-        : "Bez chyb",
-      hintsSummary:
-        state.hintsUsed > 0
-          ? `${state.hintsUsed}× (${parts.join(", ")})`
-          : "0×",
-      modeLabel: getModeLabel(state.mode),
-    }),
-  }).catch(() => {});
 }
 
 function showVictory() {
@@ -1791,7 +1776,7 @@ function showVictory() {
       ? `🌟 Perfektní výprava bez jediné chyby! (Čas: ${getElapsedFormatted()}, nápovědy: ${state.hintsUsed}×)`
       : `Čas: ${getElapsedFormatted()} • Opravených zádrhelů: ${state.mistakes} • Nápovědy: ${state.hintsUsed}×`;
   playSuccess();
-  sendResultsToGoogleSheet();
+  syncGameProgress(true);
 }
 
 function toggleGuideHint() {
@@ -1809,6 +1794,7 @@ function toggleGuideHint() {
         state.hintsUsed++;
         state.hintsByStation[state.currentStation] =
           (state.hintsByStation[state.currentStation] || 0) + 1;
+        syncGameProgress(false);
       }
     }
   }

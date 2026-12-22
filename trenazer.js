@@ -1,9 +1,9 @@
 /* ==========================================================================
    POHÁDKOVÝ TRENAŽÉR – Vyjmenovaná slova po V (Vydří údolí)
    5 stanovišť × 5 sad po 6 úkolech + Velký mix
+   + průběžné ukládání výsledků do Google Sheets podle sessionId
    ========================================================================== */
 
-// Zde vlož URL Google Apps Scriptu pro hru po V (nebo nech prázdné, pokud ještě nemáš)
 const GOOGLE_SHEET_URL =
   "https://script.google.com/macros/s/AKfycbwFzFmpCKBIDL7t7Jho5SZaaWt_gHnTV6IhaJNLzxCV6yZBvulZIn0QZSIoQzdVVInu/exec";
 
@@ -23,6 +23,7 @@ const trainerState = {
   soundOn: false,
   mistakeDetails: [],
   resultsSent: false,
+  sessionId: "",
 };
 
 /* === ZVUKY === */
@@ -76,6 +77,53 @@ function recordTrainerMistake(task) {
   if (label && !trainerState.mistakeDetails.includes(label)) {
     trainerState.mistakeDetails.push(label);
   }
+}
+
+/* === PRŮBĚŽNÉ I FINÁLNÍ ULOŽENÍ VÝSLEDKŮ === */
+function syncTrainerProgress(isFinished = false) {
+  if (!GOOGLE_SHEET_URL || !trainerState.sessionId) return;
+
+  const total = trainerState.tasks.length;
+  const answeredCount = Math.min(
+    trainerState.idx + (trainerState.answered ? 1 : 0),
+    total,
+  );
+  const mistakesCount = Math.max(0, answeredCount - trainerState.correct);
+  const stationNumMap = {
+    archery: 1,
+    pantry: 2,
+    maze: 3,
+    scroll: 4,
+    vault: 5,
+  };
+  const stNum = stationNumMap[trainerState.discipline];
+  const mBySt = stNum ? { [stNum]: mistakesCount } : {};
+  const lvlLabel = trainerState.level === "easy" ? "3. třída" : "4. třída";
+  const discTitle =
+    DISCIPLINE_META[trainerState.discipline]?.title || "Trenažér po V";
+  const mistakesText = trainerState.mistakeDetails.length
+    ? ` | chyby: ${trainerState.mistakeDetails.join(", ")}`
+    : "";
+  const statusText = isFinished
+    ? "Dokončeno"
+    : `Rozehráno (${answeredCount}/${total})`;
+
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      sessionId: trainerState.sessionId,
+      code: trainerState.classCode || "Volná hra",
+      name: trainerState.playerName,
+      timeFormatted: statusText,
+      totalMistakes: mistakesCount,
+      mistakesByStation: mBySt,
+      mistakeDetails: `${discTitle} – Sada ${trainerState.setIdx + 1} (${trainerState.correct}/${answeredCount})${mistakesText}`,
+      hintsSummary: "0×",
+      modeLabel: `Trenažér po V (${lvlLabel})`,
+    }),
+  }).catch(() => {});
 }
 
 /* === BANKA ÚLOH: 5 STANOVIŠŤ × 5 SAD PO 6 ÚKOLECH === */
@@ -918,6 +966,7 @@ function startDiscipline(discipline, setIdx = 0) {
   trainerState.answered = false;
   trainerState.mistakeDetails = [];
   trainerState.resultsSent = false;
+  trainerState.sessionId = `tr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
   const meta = DISCIPLINE_META[discipline] || DISCIPLINE_META.archery;
 
@@ -950,6 +999,7 @@ function startDiscipline(discipline, setIdx = 0) {
       }),
     }).catch(() => {});
   }
+  syncTrainerProgress(false);
 }
 
 function updateStatsBar() {
@@ -1142,6 +1192,7 @@ function finishTaskStep(isOk, explanation) {
   fb.classList.remove("hidden");
   updateStatsBar();
   document.getElementById("arena-next-wrap").classList.remove("hidden");
+  syncTrainerProgress(false);
 }
 
 function handleChoice(btnEl, picked) {
@@ -1242,40 +1293,9 @@ function showTrainerSummary() {
     }
   }
 
-  if (GOOGLE_SHEET_URL && !trainerState.resultsSent) {
+  if (!trainerState.resultsSent) {
     trainerState.resultsSent = true;
-    const mistakesCount = total - trainerState.correct;
-    const stationNumMap = {
-      archery: 1,
-      pantry: 2,
-      maze: 3,
-      scroll: 4,
-      vault: 5,
-    };
-    const stNum = stationNumMap[trainerState.discipline];
-    const mBySt = stNum ? { [stNum]: mistakesCount } : {};
-    const lvlLabel = trainerState.level === "easy" ? "3. třída" : "4. třída";
-    const discTitle =
-      DISCIPLINE_META[trainerState.discipline]?.title || "Trenažér po V";
-    const mistakesText = trainerState.mistakeDetails.length
-      ? ` | chyby: ${trainerState.mistakeDetails.join(", ")}`
-      : "";
-
-    fetch(GOOGLE_SHEET_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        code: trainerState.classCode || "Volná hra",
-        name: trainerState.playerName,
-        timeFormatted: "Trenažér",
-        totalMistakes: mistakesCount,
-        mistakesByStation: mBySt,
-        mistakeDetails: `${discTitle} – Sada ${trainerState.setIdx + 1} (${trainerState.correct}/${total})${mistakesText}`,
-        hintsSummary: "0×",
-        modeLabel: `Trenažér po V (${lvlLabel})`,
-      }),
-    }).catch(() => {});
+    syncTrainerProgress(true);
   }
 
   const totalStars = updateStarsBar();
