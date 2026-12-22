@@ -561,7 +561,7 @@ h3 {
   border: 2px solid #ef4444;
 }
 
-/* === MINIHRA 1: ŘÍČNÍ LUKOSTŘELBA === */
+/* === MINIHRA 1: LESNÍ LUKOSTŘELBA (TERČE) === */
 .archery-arena {
   display: flex;
   flex-direction: column;
@@ -594,24 +594,11 @@ h3 {
 
 .wood-target-btn {
   position: relative;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #ef4444 0%,
-    #ef4444 18%,
-    #ffffff 19%,
-    #ffffff 36%,
-    #3b82f6 37%,
-    #3b82f6 56%,
-    #fef3c7 57%,
-    #fef3c7 76%,
-    #92400e 77%,
-    #78350f 100%
-  );
-  border: 5px solid #451a03;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+  width: 260px;
+  height: 260px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -622,11 +609,28 @@ h3 {
     filter 0.18s ease;
 }
 
+/* Samotný obrázek terče s odstraněným bílým pozadím */
+.wood-target-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("images/terc.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+  z-index: 1;
+}
+
 .wood-target-btn:hover:not(:disabled) {
   transform: scale(1.08);
 }
 
+/* Vysoce čitelný štítek se slovem nad terčem */
 .wood-target-btn .target-word {
+  position: relative;
+  z-index: 2;
   font-family: "Rubik", sans-serif;
   font-size: 1.65rem;
   font-weight: 900;
@@ -639,6 +643,8 @@ h3 {
 }
 
 .wood-target-btn .target-sub {
+  position: relative;
+  z-index: 2;
   margin-top: 8px;
   font-size: 0.82rem;
   font-weight: 800;
@@ -646,6 +652,7 @@ h3 {
   background: #78350f;
   padding: 4px 12px;
   border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
 .wood-target-btn.ans-correct {
@@ -896,70 +903,144 @@ h3 {
   font-weight: 800;
 }
 
-/* === MINIHRA 5: VÝRŮV TREZOR (NOVÁ OBMĚNĚNÁ MÍSTNOST) === */
+/* === MINIHRA 5: VYDŘÍ TREZOR (S OBRÁZKEM + SKLÁDACÍ PÍSMENKA) === */
 .vault-arena {
-  max-width: 720px;
   width: 100%;
-  background: rgba(240, 253, 250, 0.96);
-  border: 3px solid #0f766e;
-  border-radius: 22px;
-  padding: 22px;
+  max-width: 780px;
   text-align: center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  margin: 0 auto;
+}
+
+.vault-visual-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 10px;
+}
+
+.vault-hero-img {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  background: radial-gradient(
+    circle,
+    #fef3c7 0%,
+    #fde68a 70%,
+    transparent 100%
+  );
+  border-radius: 20px;
+  padding: 10px;
+  border: 2px solid #d97706;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+}
+
+.vault-card-overlay {
+  width: 100%;
+  text-align: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
 .vault-riddle {
-  font-size: 1.22rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: #134e4a;
-  margin: 10px 0 16px;
+  margin: 8px 0 18px;
 }
 
-.vault-input-row {
+.vault-slots-row {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.vault-slot {
+  width: 48px;
+  height: 54px;
+  border-radius: 12px;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  font-family: "Rubik", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.vault-slot.empty {
+  background: #e5e7eb;
+  border: 2.5px dashed #6b7280;
+  color: #9ca3af;
+}
+
+.vault-slot.filled {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 2.5px solid #92400e;
+  color: #1f2d21;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #78350f;
+}
+
+.vault-pool-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-bottom: 18px;
+}
+
+.vault-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+  border: 2.5px solid #0f766e;
+  color: #134e4a;
+  font-family: "Rubik", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0f766e;
+  transition: transform 0.12s ease;
+}
+
+.vault-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #fde68a;
+}
+
+.vault-tile.used {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+.vault-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.vault-word-input {
-  width: 240px;
-  padding: 10px 14px;
-  font-family: "Rubik", sans-serif;
-  font-size: 1.4rem;
-  font-weight: 800;
-  text-align: center;
-  border: 3px solid #0f766e;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #134e4a;
-}
-
-.vault-word-input:focus {
-  outline: none;
-  border-color: #d97706;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
-}
-
-.vault-dots {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.vault-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #cbd5e1;
-  border: 2px solid #0f766e;
-}
-
-.vault-dot.solved {
-  background: #22c55e;
-  border-color: #15803d;
+/* Na mobilu nebo úzkém okně se složí pod sebe, ale stále pěkně v jednom rámečku */
+@media (max-width: 720px) {
+  .vault-visual-wrap {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .vault-hero-img {
+    max-width: 170px;
+  }
 }
 
 /* === KÓDOVÝ ZÁMEK === */
@@ -1285,4 +1366,115 @@ h3 {
     transform: translateY(0) rotate(-6deg) scale(1);
     opacity: 1;
   }
+}
+
+/* === MINIHRA 5: VYDŘÍ TREZOR (VEDLE SEBE – TREZOR VLEVO, PÍSMENKA VPRAVO) === */
+.vault-arena {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.vault-visual-wrap {
+  display: grid;
+  grid-template-columns: 280px 1fr; /* trezor vlevo, hádanka a písmenka vpravo */
+  gap: 24px;
+  align-items: center;
+  background: rgba(250, 253, 248, 0.94); /* jeden společný světlý podklad */
+  backdrop-filter: blur(6px);
+  border: 3px solid #d97706;
+  border-radius: 26px;
+  padding: 20px 24px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.vault-card {
+  background: rgba(250, 253, 248, 0.96);
+  border: 3px solid #2d6a4f;
+  border-radius: 22px;
+  padding: 20px 24px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.vault-riddle {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #1b4332;
+  margin: 8px 0 18px;
+}
+
+.vault-slots-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.vault-slot {
+  width: 48px;
+  height: 54px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Rubik", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.vault-slot.empty {
+  background: #e5e7eb;
+  border: 2.5px dashed #6b7280;
+  color: #9ca3af;
+}
+
+.vault-slot.filled {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border: 2.5px solid #92400e;
+  color: #1f2d21;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #78350f;
+}
+
+.vault-pool-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.vault-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+  border: 2.5px solid #2d6a4f;
+  color: #1b4332;
+  font-family: "Rubik", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #1b4332;
+  transition: transform 0.12s ease;
+}
+
+.vault-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #fde68a;
+}
+
+.vault-tile.used {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+.vault-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }

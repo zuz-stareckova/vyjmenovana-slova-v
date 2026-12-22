@@ -406,15 +406,15 @@ function openStation(id) {
 function renderArchery(container) {
   const allQuestions = [
     {
-      sentence: "Na kopci nad městem ___ velká bílá věž.",
-      options: ["vysela", "visela"],
-      correct: "visela",
+      sentence: "Na šňůře ___ prádlo.",
+      options: ["vyselo", "viselo"],
+      correct: "viselo",
       hint: "„Viset“ (být zavěšen) není vyjmenované slovo → měkké I.",
     },
     {
-      sentence: "V okně se ozývalo ___ malého ptáčka, který vzlétl vysoko.",
-      options: ["vysoké", "visoké"],
-      correct: "vysoké",
+      sentence: "Ondra je ___ chlapec, který rád sportuje.",
+      options: ["vysoký", "visoký"],
+      correct: "vysoký",
       hint: "„Vysoký“ je vyjmenované slovo po V → tvrdé Y.",
     },
     {
@@ -460,7 +460,7 @@ function renderArchery(container) {
       hint: "„Vír“ (vodní nebo větrný) není vyjmenované slovo → měkké Í.",
     },
     {
-      sentence: "Děti se na školním výletě rády ___ na dlouhou túru.",
+      sentence: "Děti se se včera ___ na dlouhou túru.",
       options: ["vydaly", "vidaly"],
       correct: "vydaly",
       hint: "Předpona vy- se píše s tvrdým Y.",
@@ -472,10 +472,10 @@ function renderArchery(container) {
       hint: "Od slova „vít“ (stočit) → měkké I.",
     },
     {
-      sentence: "Včera nám učitelka vyprávěla zajímavé ___.",
-      options: ["příběhy", "příběhi"],
-      correct: "příběhy",
-      hint: "Po H píšeme tvrdé Y.",
+      sentence: "Dědeček má za domem ___ .",
+      options: ["vinici", "vynici"],
+      correct: "vinici",
+      hint: "Po V píšeme měkké I, není to vyjmenované slovo.",
     },
   ];
   const questions =
@@ -745,8 +745,9 @@ function renderPantry(container) {
   draw();
 }
 
-/* === 3. VRBOVÉ BLUDIŠTĚ === */
+/* === 3. VRBOVÉ BLUDIŠTĚ (15 KROKŮ – VYJMENOVANÁ SLOVA PO V) === */
 function renderForestMaze(container) {
+  // 16 souřadnic = start + 15 kroků (mřížka 10 sloupců × 6 řádků)
   const fullPathCoords = [
     [0, 1],
     [1, 1],
@@ -770,120 +771,201 @@ function renderForestMaze(container) {
     {
       prompt: "1. Kudy vede cesta? Vyber správnou větu:",
       good: {
-        label: "U řeky jsme zahlédli hravou vydru.",
+        label: "U řeky si postavila hrad malá vydra.",
         hint: "„vydra“ je vyjmenované slovo po V → tvrdé Y.",
       },
       bad: {
-        label: "V tůňce plavala malá vidra.",
+        label: "Ve vodě plavala šikovná vidra.",
         hint: "Chyba! „vydra“ má tvrdé Y.",
       },
     },
     {
       prompt: "2. Která věta je bez chyby?",
       good: {
-        label: "V lese v noci houkal velký výr.",
-        hint: "„výr“ (sova) je vyjmenované slovo po V → tvrdé Ý.",
+        label: "Kolem hradu rostla vysoká zeď.",
+        hint: "„vysoký“ je vyjmenované slovo po V → tvrdé Y.",
       },
       bad: {
-        label: "Na smrku seděl strašidelný vír.",
-        hint: "Chyba! Sova „výr“ má tvrdé Ý.",
+        label: "Na kopci stála visoka věž.",
+        hint: "Chyba! „vysoký“ má tvrdé Y.",
       },
     },
     {
       prompt: "3. Který rozcestník je správně?",
       good: {
-        label: "V řece se vytvořil hluboký vodní vír.",
-        hint: "„vír“ (vodní) není vyjmenované slovo → měkké Í.",
+        label: "V lese v noci houkal velký výr.",
+        hint: "„výr“ (noční pták) je vyjmenované slovo po V → tvrdé Ý.",
       },
       bad: {
-        label: "Pod mostem se točil nebezpečný výr.",
-        hint: "Chyba! Vodní „vír“ má měkké Í.",
+        label: "Na větvi seděl hnědý vír.",
+        hint: "Chyba! Pták „výr“ má tvrdé Ý (vír je točící se voda nebo vzduch).",
       },
     },
     {
       prompt: "4. Dávej pozor na chytáky!",
       good: {
-        label: "Na stěně visel pěkný barevný obraz.",
-        hint: "„viset“ není vyjmenované slovo → měkké I.",
+        label: "U břehu se vytvořil nebezpečný vodní vír.",
+        hint: "„vír“ (točící se voda) není vyjmenované slovo → měkké Í.",
       },
       bad: {
-        label: "Z lustru vysela dlouhá pavučina.",
-        hint: "Chyba! „viset“ má měkké I.",
+        label: "Lodičku zachytil silný vodní výr.",
+        hint: "Chyba! Vodní „vír“ má měkké Í.",
       },
     },
     {
       prompt: "5. Pokračuj správným směrem:",
       good: {
-        label: "Děti se učí mít dobrý zvyk.",
-        hint: "„zvyk“ je vyjmenované slovo po V → tvrdé Y.",
+        label: "Děti rády vyjíždějí na výlet do přírody.",
+        hint: "Předpona „vy-“ / „vý-“ se píše s tvrdým Y/Ý.",
       },
       bad: {
-        label: "Ranní cvičení je užitečný zvik.",
-        hint: "Chyba! „zvyk“ má tvrdé Y.",
+        label: "V sobotu jsme jeli na vílet.",
+        hint: "Chyba! Předpona „vý-“ má tvrdé Ý.",
       },
     },
     {
       prompt: "6. Která věta je napsaná správně?",
       good: {
-        label: "V dálce bylo slyšet hlasité vlčí vytí.",
-        hint: "„výt“ (vlk, pes) je vyjmenované slovo po V → tvrdé Y.",
+        label: "Na louce se pásly barevné krávy a býci.",
+        hint: "Slovo „krávy“ je v 1. p. množného čísla, ale pozor na V – teď jiný chyták:",
       },
       bad: {
-        label: "V noci se ozývalo smutné vití.",
-        hint: "Chyba! „výt“ má tvrdé Y.",
+        label: "Musíme se dobře výt do zimy.",
+        hint: "Chyba! Zde to má být „vít“ – správně: Uvijeme věneček.",
       },
     },
     {
-      prompt: "7. Kterou cestou vyjdeme z lesa?",
+      prompt: "7. Kterou cestou vyjdeme z bludiště?",
       good: {
-        label: "Na louce jsme si chtěly vít věneček.",
-        hint: "„vít“ (věnec) není vyjmenované slovo → měkké Í.",
+        label: "Babička chce na jaře mít krásně vymetenou chalupu.",
+        hint: "Předpona „vy-“ se píše s tvrdým Y.",
       },
       bad: {
-        label: "Z kvítí se dá pěkně výt věnec.",
-        hint: "Chyba! Plést věnec = „vít“ s měkkým Í.",
+        label: "Ráno jsme rychle vimetli prach.",
+        hint: "Chyba! Předpona „vy-“ má tvrdé Y.",
       },
     },
     {
       prompt: "8. Drž se správné stezky!",
       good: {
-        label: "Učení je pro nás velký významný úkol.",
-        hint: "„význam“ má tvrdé Ý.",
+        label: "Vlci v noci často vyjí na měsíc.",
+        hint: "„výt“ (vydávat zvuk) je vyjmenované slovo po V → tvrdé Y.",
       },
       bad: {
-        label: "Slovo má v textu důležitý víznam.",
-        hint: "Chyba! „význam“ má tvrdé Ý.",
+        label: "Pes začal smutně vít u branky.",
+        hint: "Chyba! Zvuk „výt“ má tvrdé Y.",
       },
     },
     {
       prompt: "9. Která věta má správný pravopis?",
       good: {
-        label: "Na oslavě děti radostně výskaly.",
-        hint: "„výskat“ je vyjmenované slovo po V → tvrdé Ý.",
+        label: "Děvčata budou na louce vít věnečky z pampelišek.",
+        hint: "„vít“ (splétat věnec) není vyjmenované slovo → měkké Í.",
       },
       bad: {
-        label: "Holky v bazénu nahlas vískaly.",
-        hint: "Chyba! „výskat“ má tvrdé Ý.",
+        label: "Sestřička umí hezky výt věneček.",
+        hint: "Chyba! Splétat „vít“ má měkké Í.",
       },
     },
     {
-      prompt: "10. Závěrečný krok z bludiště!",
+      prompt: "10. Pozor na význam slova!",
       good: {
-        label: "Cizím dospělým lidem slušně vykáme.",
-        hint: "„vykat“ je vyjmenované slovo po V → tvrdé Y.",
+        label: "Kluk si musí pořádně vyčistit zuby.",
+        hint: "Předpona „vy-“ má tvrdé Y.",
       },
       bad: {
-        label: "Paní učitelce vždy slušně vikáme.",
-        hint: "Chyba! „vykat“ má tvrdé Y.",
+        label: "Nezapomeň si vičistit boty.",
+        hint: "Chyba! Předpona „vy-“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "11. Která věta je v pořádku?",
+      good: {
+        label:
+          "Včelaři si na louce postavili dřevěný úl a slyšeli výskat děti.",
+        hint: "„výskat“ (radostně křičet) je vyjmenované slovo po V → tvrdé Ý.",
+      },
+      bad: {
+        label: "Děti začaly na hřišti radostí vískat.",
+        hint: "Chyba! „výskat“ (křičet) má tvrdé Ý.",
+      },
+    },
+    {
+      prompt: "12. Rozliš správně význam slova!",
+      good: {
+        label: "Maminka bude malé sestřičce ráno vískat ve vlasech.",
+        hint: "„vískat“ (prohledávat vlasy) není vyjmenované slovo → měkké Í.",
+      },
+      bad: {
+        label: "Babička mi ráda výská ve vlasech.",
+        hint: "Chyba! „vískat“ ve vlasech má měkké Í.",
+      },
+    },
+    {
+      prompt: "13. Chyták na předponu!",
+      good: {
+        label: "Na věži vlál barevný prapor vysoko ve větru.",
+        hint: "„vysoko“ je příbuzné k „vysoký“ → tvrdé Y.",
+      },
+      bad: {
+        label: "Letadlo letělo hodně visoko.",
+        hint: "Chyba! „vysoko“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "14. Předposlední rozcestí:",
+      good: {
+        label: "Znáte všechny obyvatele naší krásné vesnice?",
+        hint: "„vykat“ není totéž co „vy-“, ale v „vydra/vysoký/výt/výr“ je vždy tvrdé Y/Ý.",
+      },
+      bad: {
+        label: "Znáte všechny obivatele vesnice?",
+        hint: "Chyba! „obyvatel“ má tvrdé Y.",
+      },
+    },
+    {
+      prompt: "15. Závěrečný krok z bludiště!",
+      good: {
+        label:
+          "Vydra Vilma se radovala, že si umí všechno dobře vyžehlit a vyprat.",
+        hint: "Předpona „vy-“ se píše s tvrdým Y.",
+      },
+      bad: {
+        label: "Vydra si potřebovala viprat šálu.",
+        hint: "Chyba! Předpona „vy-“ má tvrdé Y.",
       },
     },
   ];
 
-  const steps = state.mode === "easy" ? allSteps.slice(0, 7) : allSteps;
+  // Drobná oprava 6. a 14. věty pro naprostou čistotu vyjmenovaných slov po V:
+  allSteps[5] = {
+    prompt: "6. Která věta je napsaná správně?",
+    good: {
+      label: "Děti se učí, že v cizím městě mají starším lidem vykat.",
+      hint: "„vykat“ je vyjmenované slovo po V → tvrdé Y.",
+    },
+    bad: {
+      label: "Paní učitelce musíme vždy vikat.",
+      hint: "Chyba! „vykat“ má tvrdé Y.",
+    },
+  };
+  allSteps[13] = {
+    prompt: "14. Předposlední rozcestí:",
+    good: {
+      label: "Kdo pořád žvýká žvýkačku, může mít brzy bolavou pusu.",
+      hint: "„žvýkat“ je vyjmenované slovo po V → tvrdé Ý.",
+    },
+    bad: {
+      label: "Bratr rád celý den žvíká žvýkačku.",
+      hint: "Chyba! „žvýkat“ má tvrdé Ý.",
+    },
+  };
+
+  const isEasy = state.mode === "easy";
+  const steps = isEasy ? allSteps.slice(0, 10) : allSteps;
   const pathCoords = fullPathCoords.slice(0, steps.length + 1);
   let stepIdx = 0,
-    swapOrder = false,
-    locked = false;
+    swapOrder = false;
 
   function renderSvgMaze(cur) {
     const cols = 10,
@@ -902,24 +984,26 @@ function renderForestMaze(container) {
         const x = pad + c * cell,
           y = pad + r * cell;
         if (!isPath(c, r)) {
-          cells += `<rect x="${x + 2}" y="${y + 2}" width="${cell - 4}" height="${cell - 4}" rx="7" fill="#134e4a" stroke="#042f2e" stroke-width="1.5" />
+          cells += `<rect x="${x + 2}" y="${y + 2}" width="${cell - 4}" height="${cell - 4}" rx="7" fill="#14532d" stroke="#052e16" stroke-width="1.5" />
           <text x="${x + cell / 2}" y="${y + cell / 2 + 5}" text-anchor="middle" font-size="14">🌿</text>`;
         } else {
           const v = isVisited(c, r);
-          cells += `<rect x="${x + 3}" y="${y + 3}" width="${cell - 6}" height="${cell - 6}" rx="8" fill="${v ? "#fef08a" : "#ccfbf1"}" stroke="${v ? "#d97706" : "#14b8a6"}" stroke-width="2" />`;
+          cells += `<rect x="${x + 3}" y="${y + 3}" width="${cell - 6}" height="${cell - 6}" rx="8" fill="${v ? "#fef08a" : "#dcfce7"}" stroke="${v ? "#d97706" : "#22c55e"}" stroke-width="2" />`;
         }
       }
     }
     const cc = pathCoords[Math.min(cur, pathCoords.length - 1)];
     const gc = pathCoords[pathCoords.length - 1];
     return `<svg viewBox="0 0 ${w} ${h}" class="maze-svg-board">
-      <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="14" fill="#0f766e" stroke="#f59e0b" stroke-width="3" />
+      <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="14" fill="#166534" stroke="#f59e0b" stroke-width="3" />
       ${cells}
       <text x="${pad + gc[0] * cell + cell / 2}" y="${pad + gc[1] * cell + cell / 2 + 5}" text-anchor="middle" font-size="16">🏁</text>
       <circle cx="${pad + cc[0] * cell + cell / 2}" cy="${pad + cc[1] * cell + cell / 2}" r="13" fill="#fff" stroke="#d97706" stroke-width="2.5" />
       <text x="${pad + cc[0] * cell + cell / 2}" y="${pad + cc[1] * cell + cell / 2 + 5}" text-anchor="middle" font-size="15">🦦</text>
     </svg>`;
   }
+
+  let locked = false;
 
   function choose(isGood, btnEl) {
     if (locked) return;
@@ -928,16 +1012,23 @@ function renderForestMaze(container) {
 
     if (btnEl) {
       if (isGood) {
+        btnEl.classList.add("maze-sign-correct");
         btnEl.style.background =
           "linear-gradient(180deg, #86efac 0%, #22c55e 100%)";
         btnEl.style.borderColor = "#14532d";
         btnEl.style.color = "#052e16";
+        btnEl.style.boxShadow =
+          "0 4px 0 #15803d, 0 0 18px rgba(34, 197, 94, 0.9)";
+        btnEl.style.transform = "scale(1.04)";
         btnEl.innerHTML = `✅ ${s.good.label}`;
       } else {
+        btnEl.classList.add("maze-sign-wrong");
         btnEl.style.background =
           "linear-gradient(180deg, #fca5a5 0%, #ef4444 100%)";
         btnEl.style.borderColor = "#7f1d1d";
         btnEl.style.color = "#ffffff";
+        btnEl.style.boxShadow =
+          "0 4px 0 #991b1b, 0 0 18px rgba(239, 68, 68, 0.9)";
         btnEl.innerHTML = `❌ ${s.bad.label}`;
       }
     }
@@ -951,12 +1042,12 @@ function renderForestMaze(container) {
         locked = false;
         document.getElementById("station-feedback")?.classList.add("hidden");
         if (stepIdx >= steps.length) {
-          container.innerHTML = `<div class="maze-layout">${renderSvgMaze(steps.length)}<div class="maze-controls-card"><div class="step-counter">Hotovo!</div><p class="maze-prompt">🦦 Vydra Vilma našla cestu z bludiště!</p></div></div>`;
+          container.innerHTML = `<div class="maze-layout">${renderSvgMaze(steps.length)}<div class="maze-controls-card"><div class="step-counter">Hotovo!</div><p class="maze-prompt">🦦 Vydra Vilma našla cestu z vrbového bludiště!</p></div></div>`;
           completeStation(3);
         } else {
           draw();
         }
-      }, 1200);
+      }, 1300);
     } else {
       state.hasAttemptedCurrent = true;
       recordMistake(3, "3. Vrbové bludiště", s.bad.hint);
@@ -972,7 +1063,7 @@ function renderForestMaze(container) {
         if (stepIdx > 0) stepIdx--;
         locked = false;
         draw();
-      }, 1200);
+      }, 1300);
     }
   }
 
@@ -988,72 +1079,357 @@ function renderForestMaze(container) {
   draw();
 }
 
-/* === 4. VYDŘÍ SVITEK (HLEDÁNÍ CHYB) === */
+/* === 4. VYDŘÍ SVITEK (HLEDÁNÍ CHYB – 4 svitky pro 4. tř. / 2 pro 3. tř.) === */
 function renderScroll(container) {
+  const isEasy = state.mode === "easy";
+
   const standardScrolls = [
     {
-      title: "1. svitek: Příhoda u řeky",
-      hint: "Pozor na „viset“ a „vít“ (věnec). Najdi 4 chyby po V!",
+      title: "1. svitek: Vydří ráno u řeky",
+      hint: "Pozor na chytáky: „vír“ (točící se voda) a „vít“ (splétat věnec) se píšou s měkkým Í. Najdi 5 chyb po V!",
       tokens: [
-        { t: "Na", err: false },
-        { t: "vysoké", err: false },
-        { t: "vrbě", err: false },
-        { t: "vysela", err: true, fix: "visela" },
-        { t: "látková", err: false },
-        { t: "taška.", err: false },
-        { t: "Pod", err: false },
-        { t: "stromem", err: false },
-        { t: "si", err: false },
-        { t: "hrála", err: false },
-        { t: "malá", err: false },
-        { t: "vidra,", err: true, fix: "vydra," },
-        { t: "když", err: false },
-        { t: "najednou", err: false },
-        { t: "z", err: false },
-        { t: "lesa", err: false },
-        { t: "uslyšela", err: false },
-        { t: "hlasité", err: false },
-        { t: "vití", err: true, fix: "vytí" },
-        { t: "vlka", err: false },
-        { t: "i", err: false },
-        { t: "houkání,", err: false },
-        { t: "které", err: false },
-        { t: "vydával", err: false },
+        { t: "Malá", err: false },
+        { t: "vidra", err: true, fix: "vydra" },
+        { t: "Vilma", err: false },
+        { t: "se", err: false },
+        { t: "ráno", err: false },
+        { t: "probudila", err: false },
+        { t: "u", err: false },
+        { t: "řeky", err: false },
+        { t: "a", err: false },
+        { t: "dívala", err: false },
+        { t: "se", err: false },
+        { t: "na", err: false },
+        { t: "visokou", err: true, fix: "vysokou" },
+        { t: "vrbu.", err: false },
+        { t: "V", err: false },
+        { t: "jejích", err: false },
+        { t: "větvích", err: false },
+        { t: "ještě", err: false },
+        { t: "houkal", err: false },
         { t: "velký", err: false },
         { t: "vír.", err: true, fix: "výr." },
+        { t: "Pod", err: false },
+        { t: "stromem", err: false },
+        { t: "se", err: false },
+        { t: "ve", err: false },
+        { t: "vodě", err: false },
+        { t: "točil", err: false },
+        { t: "malý", err: false },
+        { t: "vír,", err: false },
+        { t: "ale", err: false },
+        { t: "Vilma", err: false },
+        { t: "už", err: false },
+        { t: "musela", err: false },
+        { t: "vírazit", err: true, fix: "vyrazit" },
+        { t: "na", err: false },
+        { t: "cestu.", err: false },
+        { t: "Cestou", err: false },
+        { t: "si", err: false },
+        { t: "začala", err: false },
+        { t: "vít", err: false },
+        { t: "věneček,", err: false },
+        { t: "protože", err: false },
+        { t: "v", err: false },
+        { t: "dálce", err: false },
+        { t: "slyšela", err: false },
+        { t: "radostně", err: false },
+        { t: "vískat", err: true, fix: "výskat" },
+        { t: "děti.", err: false },
       ],
     },
     {
-      title: "2. svitek: Večerní výlet",
-      hint: "Pozor na „vodní vír“ a „vykat“. Najdi 4 chyby po V!",
+      title: "2. svitek: Výprava do údolí",
+      hint: "Pozor na předponu „vy-/vý-“ a rozdíl mezi „výt“ (zvuk) a „vít“ (věnec). Najdi 5 chyb po V!",
       tokens: [
+        { t: "Když", err: false },
+        { t: "jsme", err: false },
+        { t: "vyjeli", err: false },
+        { t: "na", err: false },
+        { t: "szkolní", err: false },
+        { t: "vílet,", err: true, fix: "výlet," },
+        { t: "měli", err: false },
+        { t: "jsme", err: false },
+        { t: "batohy", err: false },
+        { t: "plné", err: false },
+        { t: "dobrot.", err: false },
         { t: "U", err: false },
-        { t: "jezu", err: false },
-        { t: "se", err: false },
-        { t: "točil", err: false },
-        { t: "velký", err: false },
-        { t: "vodní", err: false },
-        { t: "výr.", err: true, fix: "vír." },
-        { t: "Děti", err: false },
-        { t: "tam", err: false },
-        { t: "potkaly", err: false },
-        { t: "pána,", err: false },
-        { t: "kterému", err: false },
-        { t: "slušně", err: false },
-        { t: "vikaly.", err: true, fix: "vykaly." },
-        { t: "Měly", err: false },
-        { t: "dobrý", err: false },
-        { t: "zvik", err: true, fix: "zvyk" },
-        { t: "zdravit", err: false },
+        { t: "potoka", err: false },
+        { t: "bylo", err: false },
+        { t: "třeba", err: false },
+        { t: "nejdříve", err: false },
+        { t: "vičistit", err: true, fix: "vyčistit" },
+        { t: "dřevěnou", err: false },
+        { t: "lávku.", err: false },
+        { t: "Kolem", err: false },
+        { t: "běhal", err: false },
+        { t: "lesní", err: false },
+        { t: "vlk", err: false },
         { t: "a", err: false },
-        { t: "radostí", err: false },
-        { t: "nahlas", err: false },
-        { t: "vískaly.", err: true, fix: "výskaly." },
+        { t: "začal", err: false },
+        { t: "na", err: false },
+        { t: "kopci", err: false },
+        { t: "smutně", err: false },
+        { t: "vít.", err: true, fix: "výt." },
+        { t: "Děti", err: false },
+        { t: "se", err: false },
+        { t: "nelekly,", err: false },
+        { t: "protože", err: false },
+        { t: "dobře", err: false },
+        { t: "věděly,", err: false },
+        { t: "že", err: false },
+        { t: "cizím", err: false },
+        { t: "lidem", err: false },
+        { t: "se", err: false },
+        { t: "má", err: false },
+        { t: "vikat.", err: true, fix: "vykat." },
+        { t: "Po", err: false },
+        { t: "cestě", err: false },
+        { t: "ještě", err: false },
+        { t: "stihly", err: false },
+        { t: "viprat", err: true, fix: "vyprat" },
+        { t: "špinavé", err: false },
+        { t: "šátky.", err: false },
+      ],
+    },
+    {
+      title: "3. svitek: U starého mlýna",
+      hint: "Pozor na „vískat“ ve vlasech (měkké Í) a vyjmenovaná slova „vydra“, „žvýkat“, „zvyk“. Najdi 5 chyb po V!",
+      tokens: [
+        { t: "Na", err: false },
+        { t: "lavičce", err: false },
+        { t: "před", err: false },
+        { t: "mlýnem", err: false },
+        { t: "seděla", err: false },
+        { t: "maminka", err: false },
+        { t: "a", err: false },
+        { t: "něžně", err: false },
+        { t: "dceři", err: false },
+        { t: "výskala", err: true, fix: "vískala" },
+        { t: "ve", err: false },
+        { t: "vlasech.", err: false },
+        { t: "Malý", err: false },
+        { t: "bráška", err: false },
+        { t: "vedle", err: false },
+        { t: "ní", err: false },
+        { t: "celý", err: false },
+        { t: "den", err: false },
+        { t: "žvíkal", err: true, fix: "žvýkal" },
+        { t: "mentolovou", err: false },
+        { t: "žvýkačku.", err: false },
+        { t: "Babička", err: false },
+        { t: "řekla,", err: false },
+        { t: "že", err: false },
+        { t: "je", err: false },
+        { t: "to", err: false },
+        { t: "špatný", err: false },
+        { t: "zvik,", err: true, fix: "zvyk," },
+        { t: "a", err: false },
+        { t: "raději", err: false },
+        { t: "mu", err: false },
+        { t: "přinesla", err: false },
+        { t: "jablko.", err: false },
+        { t: "Když", err: false },
+        { t: "ho", err: false },
+        { t: "chlapec", err: false },
+        { t: "snědl,", err: false },
+        { t: "pomohl", err: false },
+        { t: "vystavět", err: false },
+        { t: "dřevěný", err: false },
+        { t: "domeček", err: false },
+        { t: "pro", err: false },
+        { t: "obivatele", err: true, fix: "obyvatele" },
+        { t: "lesa", err: false },
+        { t: "a", err: false },
+        { t: "všetko", err: false },
+        { t: "důkladně", err: false },
+        { t: "visušil.", err: true, fix: "vysušil." },
+      ],
+    },
+    {
+      title: "4. svitek: Tajemství Vydřího trezoru",
+      hint: "Poslední svitek! Pozor na „vysoko“, „vydra“, „vy-“, „výr“ a „vír“. Najdi 5 chyb po V!",
+      tokens: [
+        { t: "Na", err: false },
+        { t: "konci", err: false },
+        { t: "cesty", err: false },
+        { t: "stála", err: false },
+        { t: "kamenná", err: false },
+        { t: "věž", err: false },
+        { t: "visoko", err: true, fix: "vysoko" },
+        { t: "nad", err: false },
+        { t: "řekou.", err: false },
+        { t: "Zvědavá", err: false },
+        { t: "vidra", err: true, fix: "vydra" },
+        { t: "Vilma", err: false },
+        { t: "odemkla", err: false },
+        { t: "bránu", err: false },
+        { t: "a", err: false },
+        { t: "společně", err: false },
+        { t: "s", err: false },
+        { t: "přáteli", err: false },
+        { t: "dokázala", err: false },
+        { t: "virešit", err: true, fix: "vyřešit" },
+        { t: "všechny", err: false },
+        { t: "hádanky.", err: false },
+        { t: "Pod", err: false },
+        { t: "stropem", err: false },
+        { t: "je", err: false },
+        { t: "pozoroval", err: false },
+        { t: "moudrý", err: false },
+        { t: "vír,", err: true, fix: "výr," },
+        { t: "který", err: false },
+        { t: "měl", err: false },
+        { t: "radost,", err: false },
+        { t: "že", err: false },
+        { t: "si", err: false },
+        { t: "vydří", err: false },
+        { t: "tým", err: false },
+        { t: "dokázal", err: false },
+        { t: "vše", err: false },
+        { t: "tak", err: false },
+        { t: "krásně", err: false },
+        { t: "vipracovat", err: true, fix: "vypracovat" },
+        { t: "a", err: false },
+        { t: "poklad", err: false },
+        { t: "je", err: false },
+        { t: "na", err: false },
+        { t: "dosah!", err: false },
       ],
     },
   ];
-  const scrolls =
-    state.mode === "easy" ? standardScrolls.slice(0, 1) : standardScrolls;
+
+  // Drobná oprava překlepů „szkolní“ -> „školní“ a „všetko“ -> „všechno“:
+  standardScrolls[1].tokens[4].t = "školní";
+  standardScrolls[2].tokens[45].t = "všechno";
+
+  const easyScrolls = [
+    {
+      title: "1. svitek: Vydří ráno u řeky",
+      hint: "Pozor na „vír“ (točící se voda) se píše s měkkým Í. Najdi 3 chyby po V!",
+      tokens: [
+        { t: "Malá", err: false },
+        { t: "vidra", err: true, fix: "vydra" },
+        { t: "Vilma", err: false },
+        { t: "se", err: false },
+        { t: "ráno", err: false },
+        { t: "probudila", err: false },
+        { t: "u", err: false },
+        { t: "řeky", err: false },
+        { t: "a", err: false },
+        { t: "dívala", err: false },
+        { t: "se", err: false },
+        { t: "na", err: false },
+        { t: "visokou", err: true, fix: "vysokou" },
+        { t: "vrbu.", err: false },
+        { t: "V", err: false },
+        { t: "jejích", err: false },
+        { t: "větvích", err: false },
+        { t: "ještě", err: false },
+        { t: "houkal", err: false },
+        { t: "velký", err: false },
+        { t: "vír.", err: true, fix: "výr." },
+        { t: "Pod", err: false },
+        { t: "stromem", err: false },
+        { t: "se", err: false },
+        { t: "ve", err: false },
+        { t: "vodě", err: false },
+        { t: "točil", err: false },
+        { t: "malý", err: false },
+        { t: "vír.", err: false },
+      ],
+    },
+    {
+      title: "2. svitek: Výprava do údolí",
+      hint: "Pozor na předponu „vy-/vý-“ a slovo „výt“ (zvuk). Najdi 3 chyby po V!",
+      tokens: [
+        { t: "Když", err: false },
+        { t: "jsme", err: false },
+        { t: "vyjeli", err: false },
+        { t: "na", err: false },
+        { t: "školní", err: false },
+        { t: "vílet,", err: true, fix: "výlet," },
+        { t: "měli", err: false },
+        { t: "jsme", err: false },
+        { t: "batohy", err: false },
+        { t: "plné", err: false },
+        { t: "dobrot.", err: false },
+        { t: "U", err: false },
+        { t: "potoka", err: false },
+        { t: "bylo", err: false },
+        { t: "třeba", err: false },
+        { t: "vičistit", err: true, fix: "vyčistit" },
+        { t: "dřevěnou", err: false },
+        { t: "lávku.", err: false },
+        { t: "V", err: false },
+        { t: "dálce", err: false },
+        { t: "začal", err: false },
+        { t: "vlk", err: false },
+        { t: "na", err: false },
+        { t: "kopci", err: false },
+        { t: "smutně", err: false },
+        { t: "vít.", err: true, fix: "výt." },
+      ],
+    },
+    {
+      title: "3. svitek: U starého mlýna",
+      hint: "Pozor na „vískat“ ve vlasech (měkké Í) a slova „žvýkat“, „zvyk“. Najdi 3 chyby po V!",
+      tokens: [
+        { t: "Na", err: false },
+        { t: "lavičce", err: false },
+        { t: "před", err: false },
+        { t: "mlýnem", err: false },
+        { t: "seděla", err: false },
+        { t: "maminka", err: false },
+        { t: "a", err: false },
+        { t: "dceři", err: false },
+        { t: "výskala", err: true, fix: "vískala" },
+        { t: "ve", err: false },
+        { t: "vlasech.", err: false },
+        { t: "Malý", err: false },
+        { t: "bráška", err: false },
+        { t: "celý", err: false },
+        { t: "den", err: false },
+        { t: "žvíkal", err: true, fix: "žvýkal" },
+        { t: "žvýkačku.", err: false },
+        { t: "Babička", err: false },
+        { t: "řekla,", err: false },
+        { t: "že", err: false },
+        { t: "je", err: false },
+        { t: "to", err: false },
+        { t: "špatný", err: false },
+        { t: "zvik.", err: true, fix: "zvyk." },
+      ],
+    },
+    {
+      title: "4. svitek: Tajemství Vydřího trezoru",
+      hint: "Poslední svitek! Pozor na „vysoko“, „vydra“ a „výr“. Najdi 3 chyby po V!",
+      tokens: [
+        { t: "Na", err: false },
+        { t: "konci", err: false },
+        { t: "cesty", err: false },
+        { t: "stála", err: false },
+        { t: "věž", err: false },
+        { t: "visoko", err: true, fix: "vysoko" },
+        { t: "nad", err: false },
+        { t: "řekou.", err: false },
+        { t: "Zvědavá", err: false },
+        { t: "vidra", err: true, fix: "vydra" },
+        { t: "Vilma", err: false },
+        { t: "odemkla", err: false },
+        { t: "bránu", err: false },
+        { t: "a", err: false },
+        { t: "pod", err: false },
+        { t: "stropem", err: false },
+        { t: "ji", err: false },
+        { t: "pozoroval", err: false },
+        { t: "moudrý", err: false },
+        { t: "vír.", err: true, fix: "výr." },
+      ],
+    },
+  ];
+
+  const scrolls = isEasy ? easyScrolls : standardScrolls;
 
   let sIdx = 0,
     selected = new Set(),
@@ -1143,103 +1519,210 @@ function renderScroll(container) {
   draw();
 }
 
-/* === 5. VYDŘÍ TREZOR – NOVÁ OBMĚNĚNÁ MÍSTNOST (TAJNÁ ŠIFRA / DOPLŇOVÁNÍ) === */
+/* === 5. VYDŘÍ TREZOR (SKLÁDÁNÍ SLOVA Z PÍSMENEK) === */
 function renderVaultCipher(container) {
   const allLocks = [
     {
-      riddle: "Šelma žijící u vody, která výborně plave a je naší průvodkyní:",
-      answer: "vydra",
-      hint: "Začíná na „vy-“, je to vyjmenované slovo po V.",
+      riddle: "Zvíře s hustým kožichem, které výborně plave a miluje ryby:",
+      answer: "VYDRA",
+      extra: ["I", "Í"],
+      hint: "Je to vyjmenované slovo po V → tvrdé Y.",
     },
     {
-      riddle: "Naše největší sova, která má u uší chomáčky peří:",
-      answer: "výr",
-      hint: "Má jen 3 písmena a tvrdé Ý.",
+      riddle:
+        "Noční pták s velkýma očima a péřovými oušky, který v noci houká:",
+      answer: "VÝR",
+      extra: ["I", "Í"],
+      hint: "Pták = vyjmenované slovo VÝR s tvrdým Ý.",
+    },
+    {
+      riddle:
+        "Rychle se točící voda v řece, do které se raději nemáme přibližovat:",
+      answer: "VÍR",
+      extra: ["Y", "Ý"],
+      hint: "Vodní VÍR není vyjmenované slovo → měkké Í.",
     },
     {
       riddle: "Opak slova nízký:",
-      answer: "vysoký",
-      hint: "Vyjmenované slovo po V → tvrdé Y.",
+      answer: "VYSOKÝ",
+      extra: ["I", "Í"],
+      hint: "Vyjmenované slovo VYSOKÝ má tvrdé Y (i na konci Ý).",
     },
     {
-      riddle: "Jak se nazývá točení vody pod jezem nebo silného větru?",
-      answer: "vír",
-      hint: "Není to sova, je to měkké Í!",
+      riddle: "Vydávat táhlý smutný zvuk jako vlk na měsíc:",
+      answer: "VÝT",
+      extra: ["I", "Í"],
+      hint: "Vydávat zvuk = vyjmenované slovo VÝT s tvrdým Ý.",
     },
     {
-      riddle: "Když si něco pravidelně děláš (např. čistíš zuby), je to dobrý:",
-      answer: "zvyk",
-      hint: "Má 4 písmena a tvrdé Y po V.",
+      riddle: "Splétat kytičky pampelišek do krásného věnečku:",
+      answer: "VÍT",
+      extra: ["Y", "Ý"],
+      hint: "Splétat věneček = VÍT s měkkým Í.",
+    },
+    {
+      riddle: "Radostně a hlasitě křičet (třeba na hřišti nebo z radosti):",
+      answer: "VÝSKAT",
+      extra: ["I", "Í"],
+      hint: "Radostně křičet = vyjmenované slovo VÝSKAT s tvrdým Ý.",
+    },
+    {
+      riddle: "Něco, co děláme pořád dokola, třeba čistit si ráno zuby:",
+      answer: "ZVYK",
+      extra: ["I", "Í"],
+      hint: "Vyjmenované slovo ZVYK má tvrdé Y.",
+    },
+    {
+      riddle: "Přežvykovat v puse třeba mentolovou placku:",
+      answer: "ŽVÝKAT",
+      extra: ["I", "Í"],
+      hint: "Vyjmenované slovo ŽVÝKAT má tvrdé Ý.",
+    },
+    {
+      riddle: "Cesta za poznáním, do lesa nebo na hrad s batohem na zádech:",
+      answer: "VÝLET",
+      extra: ["I", "Í"],
+      hint: "Předpona VÝ- se píše s tvrdým Ý.",
     },
   ];
-  const locks = state.mode === "easy" ? allLocks.slice(0, 3) : allLocks;
+
+  const locks = state.mode === "easy" ? allLocks.slice(0, 6) : allLocks;
   let idx = 0;
+  let pool = [];
+  let chosen = [];
+
+  function initLock() {
+    const l = locks[idx];
+    const chars = [...l.answer.split(""), ...(l.extra || [])];
+    // Zamíchání písmenek
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    pool = chars.map((ch, i) => ({ id: i, ch, used: false }));
+    chosen = [];
+    state.currentHint = l.hint;
+    state.hasAttemptedCurrent = false;
+  }
 
   function draw() {
     const l = locks[idx];
-    state.currentHint = l.hint;
-    state.hasAttemptedCurrent = false;
-    const dots = locks
+    const slots = [];
+    for (let i = 0; i < l.answer.length; i++) {
+      const letter = chosen[i];
+      slots.push(
+        letter
+          ? `<button class="vault-slot filled" onclick="window._vaultRemove(${i})" title="Klikni pro odebrání">${letter.ch}</button>`
+          : `<span class="vault-slot empty">_</span>`,
+      );
+    }
+
+    const tiles = pool
       .map(
-        (_, i) => `<span class="vault-dot ${i < idx ? "solved" : ""}"></span>`,
+        (item) => `
+          <button
+            class="vault-tile ${item.used ? "used" : ""}"
+            ${item.used ? "disabled" : ""}
+            onclick="window._vaultAdd(${item.id})"
+          >
+            ${item.ch}
+          </button>`,
       )
       .join("");
 
     container.innerHTML = `
       <div class="vault-arena">
-        <div class="step-counter">Zámek ${idx + 1} z ${locks.length}</div>
-        <div class="vault-riddle">🔐 ${l.riddle}</div>
-        <div class="vault-input-row">
-          <input type="text" id="vault-answer" class="vault-word-input" placeholder="Napiš slovo..." autocomplete="off" />
-          <button class="btn-primary" onclick="window._vaultCheck()">Odemknout 🔓</button>
+        <div class="vault-visual-wrap">
+          <img
+            src="images/trezor.png"
+            alt="Pohádkový trezor"
+            class="vault-hero-img"
+            onerror="this.style.display='none'"
+          />
+          <div class="vault-card-overlay">
+            <div class="step-counter">Zámek ${idx + 1} z ${locks.length}</div>
+            <p class="vault-riddle">🔐 ${l.riddle}</p>
+
+            <div class="vault-slots-row">
+              ${slots.join("")}
+            </div>
+
+            <div class="vault-pool-row">
+              ${tiles}
+            </div>
+
+            <div class="vault-actions">
+              <button class="btn-wood btn-small" onclick="window._vaultClear()" ${chosen.length === 0 ? "disabled" : ""}>
+                🧹 Smazat vše
+              </button>
+              <button class="btn-primary" onclick="window._vaultCheck()" ${chosen.length < l.answer.length ? "disabled" : ""}>
+                Odemknout zámek 🔓
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="vault-dots">${dots}</div>
       </div>
     `;
-    const inp = document.getElementById("vault-answer");
-    if (inp) {
-      inp.focus();
-      inp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") window._vaultCheck();
-      });
-    }
   }
 
-  window._vaultCheck = () => {
-    const val = document
-      .getElementById("vault-answer")
-      .value.trim()
-      .toLowerCase();
+  window._vaultAdd = (poolId) => {
     const l = locks[idx];
-    if (!val) return;
+    if (chosen.length >= l.answer.length) return;
+    const item = pool.find((p) => p.id === poolId);
+    if (!item || item.used) return;
+    item.used = true;
+    chosen.push(item);
+    draw();
+  };
 
+  window._vaultRemove = (chosenIdx) => {
+    const [removed] = chosen.splice(chosenIdx, 1);
+    if (removed) removed.used = false;
+    draw();
+  };
+
+  window._vaultClear = () => {
+    pool.forEach((p) => (p.used = false));
+    chosen = [];
+    draw();
+  };
+
+  window._vaultCheck = () => {
+    const l = locks[idx];
+    const val = chosen.map((c) => c.ch).join("");
     if (val === l.answer) {
       playSuccess();
+      showFeedback(
+        `✅ Zámek cvakl! Správné slovo je „${l.answer}“. ${l.hint}`,
+        true,
+      );
       idx++;
-      if (idx < locks.length) {
-        showFeedback(`✅ Zámek povolil! Správné slovo je „${l.answer}“.`, true);
+      if (idx >= locks.length) {
+        container.innerHTML = `<div class="vault-arena"><div class="vault-card"><div class="step-counter">Hotovo!</div><p class="vault-riddle">🎉 Všechny zámky Vydřího trezoru jsou otevřené!</p></div></div>`;
+        completeStation(5);
+      } else {
         setTimeout(() => {
           document.getElementById("station-feedback")?.classList.add("hidden");
+          initLock();
           draw();
-        }, 1000);
-      } else {
-        container.innerHTML = `<div class="vault-arena"><div class="step-counter">Hotovo!</div><p class="vault-riddle">🎉 Všechny zámky Výrova trezoru jsou otevřené!</p></div>`;
-        completeStation(5);
+        }, 1200);
       }
     } else {
       state.hasAttemptedCurrent = true;
       recordMistake(
         5,
         "5. Vydří trezor",
-        `napsáno „${val}“ místo „${l.answer}“`,
+        `složeno „${val}“ místo „${l.answer}“`,
       );
       playError();
       showFeedback(
-        `❌ Zámek drží! „${val}“ není správné slovo. Zkus to znovu (nebo klikni na vydru Vilmu).`,
+        `Zámek nepovolil! „${val}“ není správně. Klikni na písmenka nahoře a oprav je.`,
         false,
       );
     }
   };
+
+  initLock();
   draw();
 }
 
