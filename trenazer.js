@@ -4,7 +4,8 @@
    ========================================================================== */
 
 // Zde vlož URL Google Apps Scriptu pro hru po V (nebo nech prázdné, pokud ještě nemáš)
-const GOOGLE_SHEET_URL = "";
+const GOOGLE_SHEET_URL =
+  "https://script.google.com/macros/s/AKfycbwFzFmpCKBIDL7t7Jho5SZaaWt_gHnTV6IhaJNLzxCV6yZBvulZIn0QZSIoQzdVVInu/exec";
 
 const trainerState = {
   playerName: "Poutník",
